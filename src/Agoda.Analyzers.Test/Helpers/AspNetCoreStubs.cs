@@ -14,7 +14,8 @@ namespace Agoda.Analyzers.Test.Helpers;
 /// public key the real ASP.NET Core and Microsoft.Extensions assemblies carry, so its public key token is the
 /// Microsoft token <c>adb9793829ddae60</c>. The attribute and interface shapes mirror the real ones
 /// (<c>IRouteTemplateProvider</c>, <c>IActionHttpMethodProvider</c>, <c>IAuthorizeData</c>, <c>IAllowAnonymous</c>,
-/// <c>IBindingSourceMetadata</c> and the <c>Template</c>, <c>Name</c> and <c>Order</c> properties).
+/// <c>IBindingSourceMetadata</c> and the <c>Template</c>, <c>Name</c> and <c>Order</c> properties). The BCL types a
+/// fixture needs (<c>TypeConverterAttribute</c>, <c>IParsable&lt;T&gt;</c>) come from the runtime.
 /// </summary>
 internal static class AspNetCoreStubs
 {
@@ -32,6 +33,7 @@ internal static class AspNetCoreStubs
     private static readonly string[] BclAssemblies =
     {
         "System.Private.CoreLib", "System.Runtime", "System.Collections", "System.Collections.Immutable", "System.Linq",
+        "System.ComponentModel.TypeConverter", "System.ObjectModel",
     };
 
     private static readonly Lazy<ImmutableArray<MetadataReference>> LazyBcl = new(LoadBcl);
@@ -114,6 +116,7 @@ internal static class AspNetCoreStubs
         ("Microsoft.AspNetCore.Mvc.Core", MvcCoreSource),
         ("Microsoft.AspNetCore.Http.Abstractions", HttpAbstractionsSource),
         ("Microsoft.AspNetCore.Http.Features", HttpFeaturesSource),
+        ("Microsoft.AspNetCore.JsonPatch", JsonPatchSource),
         ("Microsoft.Extensions.Logging.Abstractions", LoggingSource),
         ("Microsoft.Extensions.DependencyInjection.Abstractions", DependencyInjectionSource),
     };
@@ -345,6 +348,16 @@ internal static class AspNetCoreStubs
                 public BindingSource BindingSource => new BindingSource("Header");
             }
 
+            [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum | AttributeTargets.Parameter | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
+            public class ModelBinderAttribute : Attribute, IBindingSourceMetadata
+            {
+                public ModelBinderAttribute() { }
+                public ModelBinderAttribute(Type binderType) { BinderType = binderType; }
+                public Type BinderType { get; }
+                public string Name { get; set; }
+                public BindingSource BindingSource => null;
+            }
+
             [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
             public class FromServicesAttribute : Attribute, IBindingSourceMetadata
             {
@@ -367,6 +380,13 @@ internal static class AspNetCoreStubs
         {
             public interface IFormFile { string FileName { get; } }
             public interface IFormFileCollection : IReadOnlyList<IFormFile> { }
+        }
+        """;
+
+    private const string JsonPatchSource = """
+        namespace Microsoft.AspNetCore.JsonPatch
+        {
+            public class JsonPatchDocument<TModel> where TModel : class { }
         }
         """;
 

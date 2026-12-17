@@ -88,7 +88,6 @@ namespace Agoda.Analyzers.Helpers
 
         private const string MvcNamespace = "Microsoft.AspNetCore.Mvc";
         private const string AuthorizationNamespace = "Microsoft.AspNetCore.Authorization";
-        private const string ModelBindingNamespace = "Microsoft.AspNetCore.Mvc.ModelBinding";
 
         private static readonly KnownType ControllerBase = new KnownType(MvcNamespace, "ControllerBase");
         private static readonly KnownType ControllerAttribute = new KnownType(MvcNamespace, "ControllerAttribute");
@@ -100,6 +99,13 @@ namespace Agoda.Analyzers.Helpers
         private static readonly KnownType RouteTemplateProvider = new KnownType("Microsoft.AspNetCore.Mvc.Routing", "IRouteTemplateProvider");
         private static readonly KnownType AcceptVerbsAttribute = new KnownType(MvcNamespace, "AcceptVerbsAttribute");
 
+        private static readonly KnownType ApiControllerAttribute = new KnownType(MvcNamespace, "ApiControllerAttribute");
+
+        private static readonly KnownType[] BodyBindingAttributes =
+        {
+            new KnownType(MvcNamespace, "FromBodyAttribute"),
+        };
+
         private static readonly KnownType[] ExplicitBindingAttributes =
         {
             new KnownType(MvcNamespace, "FromBodyAttribute"),
@@ -107,14 +113,14 @@ namespace Agoda.Analyzers.Helpers
             new KnownType(MvcNamespace, "FromFormAttribute"),
         };
 
-        // Binding sources that do not read the request body, query string or form into a model.
+        // The only binding sources that keep a complex parameter from being bound as a model (D3). Any other binding
+        // attribute, [ModelBinder] included, still binds the parameter's type, so it is not listed.
         private static readonly KnownType[] OtherBindingAttributes =
         {
             new KnownType(MvcNamespace, "FromRouteAttribute"),
             new KnownType(MvcNamespace, "FromHeaderAttribute"),
             new KnownType(MvcNamespace, "FromServicesAttribute"),
             new KnownType("Microsoft.Extensions.DependencyInjection", "FromKeyedServicesAttribute"),
-            new KnownType(ModelBindingNamespace, "IBindingSourceMetadata"),
         };
 
         private static readonly (KnownType Attribute, string Verb)[] VerbAttributes =
@@ -390,17 +396,52 @@ namespace Agoda.Analyzers.Helpers
         /// The types of the data the controllers of <paramref name="compilation"/> read from the request, for rules that
         /// need to know whether a type is reachable from the outside. It holds the type of every action parameter that is
         /// bound with <c>[FromBody]</c>, <c>[FromQuery]</c> or <c>[FromForm]</c>, and of every parameter that is a complex
-        /// type without another binding attribute (<c>[FromRoute]</c>, <c>[FromHeader]</c>, <c>[FromServices]</c>,
-        /// <c>[FromKeyedServices]</c> or any other binding source attribute), plus, recursively to a depth of three levels
-        /// below the bound type, the types of the public properties of those types and of their base classes.
+        /// type without another binding attribute, plus, recursively to a depth of three levels below the bound type, the
+        /// types of the public properties of those types and of their base classes.
         /// <para>
         /// A complex type is a class or struct (an interface only when it is named by an explicit binding attribute)
-        /// that does not belong to the framework: types of the <c>System</c> and <c>Microsoft</c> namespaces from
-        /// referenced assemblies (<c>string</c>, <c>CancellationToken</c>, <c>HttpContext</c>, <c>IFormFile</c>,
-        /// <c>ILogger&lt;T&gt;</c>, ...) are never stored and never followed. Arrays, framework collections
-        /// (<c>List&lt;T&gt;</c>, <c>IEnumerable&lt;T&gt;</c>, dictionaries, ...) and <c>Nullable&lt;T&gt;</c> are looked
-        /// through to their element and type argument types. Generic types are stored as their
-        /// <see cref="ISymbol.OriginalDefinition"/>, while the type arguments flow through their properties.
+        /// that is neither a framework type nor a simple type. Only <c>[FromRoute]</c>, <c>[FromHeader]</c>,
+        /// <c>[FromServices]</c> and <c>[FromKeyedServices]</c> keep a parameter out of the set; any other binding
+        /// attribute, <c>[ModelBinder]</c> included, still binds the type of the parameter.
+        /// </para>
+        /// <para>
+        /// Framework types are never stored and never followed, apart from what they carry. A type counts as framework
+        /// when it comes from a referenced assembly (not from the compilation) and its top-level namespace is
+        /// <c>System</c> or <c>Microsoft</c>. That is a namespace test only: <c>string</c>, <c>CancellationToken</c>,
+        /// <c>HttpContext</c>, <c>IFormFile</c>, <c>ILogger&lt;T&gt;</c> are framework, but so is any type of a referenced
+        /// third-party assembly that happens to live in a <c>System.*</c> or <c>Microsoft.*</c> namespace, while a
+        /// third-party type in another namespace, such as a JSON DOM type (<c>Newtonsoft.Json.Linq.JObject</c>), is treated
+        /// as a user type and stored. A type with such a namespace declared in the analysed code is the code's own type.
+        /// </para>
+        /// <para>
+        /// Looked through, because they carry bound types: arrays, and the type arguments of every generic framework
+        /// class or struct (<c>List&lt;T&gt;</c>, <c>Dictionary&lt;K, V&gt;</c>, <c>KeyValuePair&lt;K, V&gt;</c>,
+        /// <c>ValueTuple&lt;...&gt;</c>, <c>Nullable&lt;T&gt;</c>, <c>JsonPatchDocument&lt;T&gt;</c>) and of every generic
+        /// framework collection interface (<c>IEnumerable&lt;T&gt;</c>, ...). A generic framework interface that is not a
+        /// collection (<c>ILogger&lt;T&gt;</c>) is a service, not data, and is not followed. The framework generic itself is
+        /// never stored. A user type that implements <c>IEnumerable&lt;T&gt;</c> (<c>class Batch : List&lt;Item&gt;</c>,
+        /// <c>PagedList&lt;T&gt; : List&lt;T&gt;</c>) is stored, and so are the element types, one level below it.
+        /// Generic user types are stored as their <see cref="ISymbol.OriginalDefinition"/>, while the type arguments flow
+        /// through their properties.
+        /// </para>
+        /// <para>
+        /// Simple types: MVC binds a type as a single value, not as a model, when it has a type converter. A type counts as
+        /// simple, is not stored and its properties are not followed, when it has <c>[TypeConverter]</c> on itself or a
+        /// base type, declares a public static <c>bool TryParse(string, out T)</c> or
+        /// <c>TryParse(string, IFormatProvider, out T)</c>, or implements <c>System.IParsable&lt;T&gt;</c>. This applies
+        /// whenever MVC binds the type itself: a parameter without a binding attribute (an <c>[ApiController]</c> infers
+        /// <c>[FromQuery]</c> for a simple type), <c>[FromQuery]</c>, <c>[FromForm]</c>, and the properties below them. It
+        /// does not apply under <c>[FromBody]</c>, nor below a complex parameter of an <c>[ApiController]</c> (which infers
+        /// <c>[FromBody]</c> for it), because the serializer reads the body and ignores type converters: such a type is
+        /// stored with its properties. An explicit <c>[FromBody]</c> on a simple type stores it.
+        /// </para>
+        /// <para>
+        /// Known limitation: <c>[ApiController]</c> infers <c>[FromServices]</c> for a complex parameter that is registered
+        /// in the dependency injection container, and type converters can be registered at runtime. An analyzer sees
+        /// neither, so a parameter whose type is a registered service, without <c>[FromServices]</c> written on it, is
+        /// reported as request bound.
+        /// </para>
+        /// <para>
         /// Only controllers declared in <paramref name="compilation"/> are inspected, including the actions they inherit
         /// (see <see cref="GetActionMethods"/>). Call it once, from a compilation start action.
         /// </para>
@@ -413,10 +454,15 @@ namespace Agoda.Analyzers.Helpers
             var collector = new BoundTypeCollector(compilation.Assembly, ct);
             foreach (var type in TopLevelTypes(compilation.Assembly.GlobalNamespace, ct))
             {
-                foreach (var action in GetActionMethods(type))
+                var actions = GetActionMethods(type);
+                if (actions.IsEmpty)
+                    continue;
+
+                var apiController = IsApiController(type, compilation.Assembly);
+                foreach (var action in actions)
                 {
                     foreach (var parameter in action.Parameters)
-                        collector.VisitParameter(parameter);
+                        collector.VisitParameter(parameter, apiController);
                 }
             }
 
@@ -436,14 +482,33 @@ namespace Agoda.Analyzers.Helpers
             }
         }
 
+        // How the type being visited is read from the request.
+        private enum BindingMode
+        {
+            // Model binding: a simple type is bound as a single value, a complex one property by property.
+            Model,
+
+            // A serializer reads the body: type converters are ignored, so every class and struct is complex.
+            Body,
+
+            // The implicit parameter of an [ApiController]: a simple type is inferred [FromQuery], a complex one [FromBody].
+            Inferred,
+        }
+
         private sealed class BoundTypeCollector
         {
             private readonly IAssemblySymbol _source;
             private readonly CancellationToken _ct;
             private readonly ImmutableHashSet<INamedTypeSymbol>.Builder _result =
                 ImmutableHashSet.CreateBuilder<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-            // The shallowest depth each type was reached at: a type found again nearer the root is followed again.
-            private readonly Dictionary<INamedTypeSymbol, int> _depths = new Dictionary<INamedTypeSymbol, int>(SymbolEqualityComparer.Default);
+            // The shallowest depth each type was reached at: a type found again nearer the root is followed again. Kept
+            // apart per binding mode, because simple types are treated differently.
+            private readonly Dictionary<INamedTypeSymbol, int>[] _depths =
+            {
+                new Dictionary<INamedTypeSymbol, int>(SymbolEqualityComparer.Default),
+                new Dictionary<INamedTypeSymbol, int>(SymbolEqualityComparer.Default),
+                new Dictionary<INamedTypeSymbol, int>(SymbolEqualityComparer.Default),
+            };
 
             public BoundTypeCollector(IAssemblySymbol source, CancellationToken ct)
             {
@@ -453,22 +518,22 @@ namespace Agoda.Analyzers.Helpers
 
             public ImmutableHashSet<INamedTypeSymbol> Result => _result.ToImmutable();
 
-            public void VisitParameter(IParameterSymbol parameter)
+            public void VisitParameter(IParameterSymbol parameter, bool apiController)
             {
                 var attributes = parameter.GetAttributes();
                 if (HasAnyAttribute(attributes, ExplicitBindingAttributes))
-                    Visit(parameter.Type, 0, allowInterface: true);
+                    Visit(parameter.Type, 0, true, HasAnyAttribute(attributes, BodyBindingAttributes) ? BindingMode.Body : BindingMode.Model);
                 else if (!HasAnyAttribute(attributes, OtherBindingAttributes))
-                    Visit(parameter.Type, 0, allowInterface: false);
+                    Visit(parameter.Type, 0, false, apiController ? BindingMode.Inferred : BindingMode.Model);
             }
 
-            private void Visit(ITypeSymbol type, int depth, bool allowInterface)
+            private void Visit(ITypeSymbol type, int depth, bool allowInterface, BindingMode mode)
             {
                 _ct.ThrowIfCancellationRequested();
 
                 if (type is IArrayTypeSymbol array)
                 {
-                    Visit(array.ElementType, depth, allowInterface);
+                    Visit(array.ElementType, depth, allowInterface, mode);
                     return;
                 }
 
@@ -478,21 +543,32 @@ namespace Agoda.Analyzers.Helpers
                 if (IsLookedThrough(named))
                 {
                     foreach (var argument in named.TypeArguments)
-                        Visit(argument, depth, allowInterface);
+                        Visit(argument, depth, allowInterface, mode);
                     return;
                 }
 
-                if (!IsStorable(named, allowInterface))
+                if (!IsStorable(named, allowInterface, mode))
                     return;
 
                 // Followed per constructed type: Envelope<A> and Envelope<B> have different property types.
-                if (_depths.TryGetValue(named, out var knownDepth) && knownDepth <= depth)
+                var depths = _depths[(int)mode];
+                if (depths.TryGetValue(named, out var knownDepth) && knownDepth <= depth)
                     return;
 
-                _depths[named] = depth;
+                depths[named] = depth;
                 _result.Add(named.OriginalDefinition);
                 if (depth >= MaxPropertyDepth)
                     return;
+
+                // What is below a complex type of an [ApiController] parameter is read by the serializer.
+                var childMode = mode == BindingMode.Inferred ? BindingMode.Body : mode;
+
+                // A collection class (class Batch : List<Item>) carries its element type, one level below it.
+                foreach (var @interface in named.AllInterfaces)
+                {
+                    if (@interface.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+                        Visit(@interface.TypeArguments[0], depth + 1, false, childMode);
+                }
 
                 for (var t = named; t != null && !IsFramework(t); t = t.BaseType)
                 {
@@ -503,18 +579,20 @@ namespace Agoda.Analyzers.Helpers
                             && !property.IsStatic
                             && !property.IsIndexer)
                         {
-                            Visit(property.Type, depth + 1, allowInterface: false);
+                            Visit(property.Type, depth + 1, false, childMode);
                         }
                     }
                 }
             }
 
-            // Framework collections and Nullable<T> carry the bound type as a type argument.
+            // Generic framework types carry bound types as type arguments (List<T>, KeyValuePair<K, V>, ValueTuple<...>,
+            // Nullable<T>, JsonPatchDocument<T>). A generic framework interface is followed only when it is a collection:
+            // ILogger<T> is a service.
             private bool IsLookedThrough(INamedTypeSymbol type)
             {
                 if (!type.IsGenericType || !IsFramework(type))
                     return false;
-                if (type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+                if (type.TypeKind != TypeKind.Interface)
                     return true;
 
                 foreach (var @interface in type.AllInterfaces)
@@ -526,9 +604,11 @@ namespace Agoda.Analyzers.Helpers
                 return false;
             }
 
-            private bool IsStorable(INamedTypeSymbol type, bool allowInterface)
+            private bool IsStorable(INamedTypeSymbol type, bool allowInterface, BindingMode mode)
             {
                 if (IsFramework(type) || type.IsAnonymousType)
+                    return false;
+                if (mode != BindingMode.Body && IsSimpleType(type))
                     return false;
 
                 return type.TypeKind == TypeKind.Class
@@ -536,8 +616,75 @@ namespace Agoda.Analyzers.Helpers
                     || (allowInterface && type.TypeKind == TypeKind.Interface);
             }
 
+            // A type MVC binds as a single value (model binding treats a type with a type converter as simple). The analyzer
+            // sees the [TypeConverter] attribute, and the parsing conventions that mean the same: TryParse and IParsable<T>.
+            private bool IsSimpleType(INamedTypeSymbol type)
+            {
+                for (var t = type; t != null && t.SpecialType != SpecialType.System_Object; t = t.BaseType)
+                {
+                    foreach (var attribute in t.GetAttributes())
+                    {
+                        if (IsSystemType(attribute.AttributeClass, "System.ComponentModel", "TypeConverterAttribute"))
+                            return true;
+                    }
+                }
+
+                foreach (var @interface in type.AllInterfaces)
+                {
+                    if (@interface.IsGenericType && IsSystemType(@interface.OriginalDefinition, "System", "IParsable"))
+                        return true;
+                }
+
+                foreach (var member in type.GetMembers("TryParse"))
+                {
+                    if (member is IMethodSymbol method && IsTryParse(method, type))
+                        return true;
+                }
+
+                return false;
+            }
+
+            // public static bool TryParse(string, out T) or TryParse(string, IFormatProvider, out T), declared on the type.
+            private bool IsTryParse(IMethodSymbol method, INamedTypeSymbol type)
+            {
+                if (!method.IsStatic
+                    || method.DeclaredAccessibility != Accessibility.Public
+                    || method.ReturnType.SpecialType != SpecialType.System_Boolean)
+                {
+                    return false;
+                }
+
+                var parameters = method.Parameters;
+                if (parameters.Length != 2 && parameters.Length != 3)
+                    return false;
+
+                var last = parameters[parameters.Length - 1];
+                if (parameters[0].Type.SpecialType != SpecialType.System_String
+                    || parameters[0].RefKind != RefKind.None
+                    || last.RefKind != RefKind.Out
+                    || !SymbolEqualityComparer.Default.Equals(last.Type, type))
+                {
+                    return false;
+                }
+
+                return parameters.Length == 2
+                    || (parameters[1].RefKind == RefKind.None && IsSystemType(parameters[1].Type, "System", "IFormatProvider"));
+            }
+
+            // A BCL type: from a referenced assembly (a type with the same name declared in the analysed code does not count).
+            private bool IsSystemType(ITypeSymbol type, string @namespace, string name)
+            {
+                return type != null
+                    && type.Name == name
+                    && !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, _source)
+                    && type.ContainingNamespace != null
+                    && type.ContainingNamespace.ToDisplayString() == @namespace;
+            }
+
             // Types of the System and Microsoft namespaces that come from a referenced assembly. A type with such a name
-            // declared in the analysed code is the code's own type.
+            // declared in the analysed code is the code's own type. Only the top-level namespace is looked at, not the
+            // assembly: a referenced third-party assembly with System.* or Microsoft.* types counts as framework, and a
+            // third-party type in any other namespace (a JSON DOM type, say) is a user type.
             private bool IsFramework(INamedTypeSymbol type)
             {
                 if (SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, _source))
@@ -687,6 +834,18 @@ namespace Agoda.Analyzers.Helpers
             }
 
             return verbs;
+        }
+
+        // [ApiController] on the controller or a base class, or on the assembly.
+        private static bool IsApiController(INamedTypeSymbol type, IAssemblySymbol assembly)
+        {
+            for (var candidate = type; candidate != null; candidate = candidate.BaseType)
+            {
+                if (HasAttribute(candidate.GetAttributes(), ApiControllerAttribute))
+                    return true;
+            }
+
+            return HasAttribute(assembly.GetAttributes(), ApiControllerAttribute);
         }
 
         // [NonController] on the type or on any base type: the attribute is sealed and AttributeUsage.Inherited is true.

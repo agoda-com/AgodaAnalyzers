@@ -889,6 +889,7 @@ namespace Fixture
                 "Microsoft.AspNetCore.Mvc.Core",
                 "Microsoft.AspNetCore.Http.Abstractions",
                 "Microsoft.AspNetCore.Http.Features",
+                "Microsoft.AspNetCore.JsonPatch",
                 "Microsoft.Extensions.Logging.Abstractions",
                 "Microsoft.Extensions.DependencyInjection.Abstractions",
             },
@@ -1370,14 +1371,20 @@ namespace Microsoft.AspNetCore.Http
 namespace Fixture
 {
     public class ServicesDto { }
-    public class BodyLookalikeDto { }
     public class ContextDto { }
     public class NotControllerDto { }
+    public interface ILookalikeBody { }
+    public interface IRealBody { }
 
     public class ItemsController : Microsoft.AspNetCore.Mvc.ControllerBase
     {
         // a look-alike [FromServices] does not suppress binding, so the parameter is a complex type
-        [Microsoft.AspNetCore.Mvc.HttpPost] public void One([Fake.FromServices] ServicesDto dto, [Fake.FromBody] BodyLookalikeDto body) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost] public void One([Fake.FromServices] ServicesDto dto) { }
+
+        // An interface is stored only when the framework's [FromBody] names it. The look-alike must not, and the same
+        // parameter with the real attribute is the control that makes this assertion able to fail.
+        [Microsoft.AspNetCore.Mvc.HttpPost(""lookalike"")] public void Lookalike([Fake.FromBody] ILookalikeBody body) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost(""real"")] public void Real([Microsoft.AspNetCore.Mvc.FromBody] IRealBody body) { }
 
         // a user type in a Microsoft namespace is the code's own type, not the framework's
         [Microsoft.AspNetCore.Mvc.HttpPost(""two"")] public void Two(Microsoft.AspNetCore.Http.LookalikeContext context) { }
@@ -1391,7 +1398,7 @@ namespace Fixture
 
         BoundTypeNames(compilation).ShouldBe(new[]
         {
-            "Fixture.BodyLookalikeDto",
+            "Fixture.IRealBody",
             "Fixture.ServicesDto",
             "Microsoft.AspNetCore.Http.LookalikeContext",
         });
@@ -1613,5 +1620,293 @@ namespace Fixture
         names.Count(n => n == "InheritedAgainAttribute").ShouldBe(2);
         names.Count(n => n == "InheritedDerivedAttribute").ShouldBe(2);
         names.Count(n => n == "NoUsageAnywhereDerivedAttribute").ShouldBe(2);
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_VisitsTypeArgumentsOfEveryFrameworkGeneric()
+    {
+        var compilation = Compile("""
+            using System.Collections.Generic;
+            using Microsoft.AspNetCore.JsonPatch;
+            using Microsoft.AspNetCore.Mvc;
+            using Microsoft.Extensions.Logging;
+
+            namespace Fixture
+            {
+                public class KvDto { }
+                public class TupleDto { }
+                public class PatchDto { }
+                public class LoggerCategory { }
+
+                public class ItemsController : ControllerBase
+                {
+                    [HttpPost("kv")] public void Kv(List<KeyValuePair<string, KvDto>> pairs) { }
+                    [HttpPost("tuple")] public void Tuple((TupleDto, int) tuple) { }
+                    [HttpPatch("patch")] public void Patch([FromBody] JsonPatchDocument<PatchDto> patch) { }
+                    [HttpGet("logger")] public void Logger(ILogger<LoggerCategory> logger) { }
+                }
+            }
+            """);
+
+        // the framework generics themselves are never stored; ILogger<T> is a service, not data
+        BoundTypeNames(compilation).ShouldBe(new[] { "Fixture.KvDto", "Fixture.PatchDto", "Fixture.TupleDto" });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_FollowsTheElementTypesOfUserCollectionClasses()
+    {
+        var compilation = Compile("""
+            using System.Collections.Generic;
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                public class BatchItem { public BatchChild Child { get; set; } }
+                public class BatchChild { }
+                public class Batch : List<BatchItem> { public string Name { get; set; } }
+
+                public class Item { }
+                public class PagedList<T> : List<T> { public int Page { get; set; } }
+
+                public class MapValue { }
+                public class Map : Dictionary<string, MapValue> { }
+
+                public class ItemsController : ControllerBase
+                {
+                    [HttpPost("batch")] public void Post(Batch batch) { }
+                    [HttpPost("paged")] public void Paged(PagedList<Item> items) { }
+                    [HttpPost("map")] public void Map([FromBody] Map map) { }
+                }
+            }
+            """);
+
+        BoundTypeNames(compilation).ShouldBe(new[]
+        {
+            "Fixture.Batch",
+            "Fixture.BatchChild",
+            "Fixture.BatchItem",
+            "Fixture.Item",
+            "Fixture.Map",
+            "Fixture.MapValue",
+            "Fixture.PagedList<T>",
+        });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_OnlyRouteHeaderServicesAndKeyedServicesSuppressBinding()
+    {
+        var compilation = Compile("""
+            using System;
+            using Microsoft.AspNetCore.Mvc;
+            using Microsoft.AspNetCore.Mvc.ModelBinding;
+            using Microsoft.Extensions.DependencyInjection;
+
+            namespace Fixture
+            {
+                public class RouteDto { }
+                public class HeaderDto { }
+                public class ServiceDto { }
+                public class KeyedDto { }
+                public class BinderDto { }
+                public class BinderTypeDto { }
+                public class CustomSourceDto { }
+
+                public class CustomSourceAttribute : Attribute, IBindingSourceMetadata
+                {
+                    public BindingSource BindingSource => null;
+                }
+
+                public class ItemsController : ControllerBase
+                {
+                    [HttpGet("suppressed")] public void Suppressed(
+                        [FromRoute] RouteDto route,
+                        [FromHeader] HeaderDto header,
+                        [FromServices] ServiceDto service,
+                        [FromKeyedServices("k")] KeyedDto keyed) { }
+
+                    [HttpPost("bound")] public void Bound(
+                        [ModelBinder(Name = "x")] BinderDto named,
+                        [ModelBinder(typeof(object))] BinderTypeDto typed,
+                        [CustomSource] CustomSourceDto custom) { }
+                }
+            }
+            """);
+
+        BoundTypeNames(compilation).ShouldBe(new[] { "Fixture.BinderDto", "Fixture.BinderTypeDto", "Fixture.CustomSourceDto" });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_ExplicitBodyStoresInterfacesAndImplicitBindingDoesNot()
+    {
+        var compilation = Compile("""
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                public class PayloadItem { }
+                public interface IUserPayload { PayloadItem Item { get; } }
+                public class ShapeItem { }
+                public interface IImplicitShape { ShapeItem Item { get; } }
+
+                public class ItemsController : ControllerBase
+                {
+                    [HttpPost] public void Post([FromBody] IUserPayload payload, IImplicitShape shape) { }
+                }
+            }
+            """);
+
+        BoundTypeNames(compilation).ShouldBe(new[] { "Fixture.IUserPayload", "Fixture.PayloadItem" });
+    }
+
+    private const string SimpleTypesDeclarations = """
+        using System;
+        using System.Collections.Generic;
+        using System.ComponentModel;
+        using Microsoft.AspNetCore.Mvc;
+
+        namespace Fixture
+        {
+            public class ConvertibleInner { }
+            public class ConvertibleConverter : TypeConverter { }
+
+            [TypeConverter(typeof(ConvertibleConverter))]
+            public class Convertible { public ConvertibleInner Inner { get; set; } }
+
+            public class DerivedInner { }
+            public class DerivedConvertible : Convertible { public DerivedInner Extra { get; set; } }
+
+            public readonly struct ParsableId
+            {
+                public static bool TryParse(string text, out ParsableId result) { result = default; return true; }
+            }
+
+            public class CultureInner { }
+            public class ParsableWithCulture
+            {
+                public CultureInner Inner { get; set; }
+                public static bool TryParse(string text, IFormatProvider provider, out ParsableWithCulture result) { result = null; return true; }
+            }
+
+            public readonly struct InterfaceParsable : IParsable<InterfaceParsable>
+            {
+                public static InterfaceParsable Parse(string text, IFormatProvider provider) => default;
+                static bool IParsable<InterfaceParsable>.TryParse(string text, IFormatProvider provider, out InterfaceParsable result) { result = default; return true; }
+            }
+
+            public class NotParsableInner { }
+            public class NotParsable
+            {
+                public NotParsableInner Inner { get; set; }
+                public bool TryParse(string text, out NotParsable result) { result = null; return true; }
+                internal static bool TryParse(string text, int number, out NotParsable result) { result = null; return true; }
+                public static bool TryParse(string text, out int result) { result = 0; return true; }
+                public static bool TryParse(int number, out NotParsable result) { result = null; return true; }
+                public static void TryParse(string text, string other, out NotParsable result) { result = null; }
+            }
+
+            public class Holder
+            {
+                public ParsableId Id { get; set; }
+                public Convertible Converted { get; set; }
+            }
+
+        """;
+
+    private static CSharpCompilation CompileSimpleTypes(string controllers) => Compile(SimpleTypesDeclarations + controllers + "\n}");
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_TypeConverterTryParseAndIParsableTypesAreSimple()
+    {
+        var compilation = CompileSimpleTypes("""
+                public class ItemsController : ControllerBase
+                {
+                    [HttpGet("a")] public void A(
+                        Convertible convertible, DerivedConvertible derived, ParsableId id, ParsableWithCulture culture,
+                        InterfaceParsable parsable, List<ParsableId> ids, [FromQuery] Convertible query, [FromForm] ParsableId form) { }
+
+                    [HttpGet("b")] public void B(NotParsable notParsable, Holder holder) { }
+                }
+            """);
+
+        // not even their properties are followed; the look-alike TryParse shapes do not make a type simple, and a simple
+        // property of a complex model is no more complex than a simple parameter
+        BoundTypeNames(compilation).ShouldBe(new[] { "Fixture.Holder", "Fixture.NotParsable", "Fixture.NotParsableInner" });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_SimpleTypesBoundByTheSerializerAreStillStored()
+    {
+        var compilation = CompileSimpleTypes("""
+                public class ItemsController : ControllerBase
+                {
+                    [HttpPost("a")] public void A([FromBody] Convertible convertible, [FromBody] ParsableId id, [FromBody] InterfaceParsable parsable) { }
+                    [HttpPost("b")] public void B([FromBody] ParsableWithCulture culture, [FromBody] Holder holder) { }
+                }
+            """);
+
+        // the serializer reads the body and ignores type converters, so these are complex with their properties
+        BoundTypeNames(compilation).ShouldBe(new[]
+        {
+            "Fixture.Convertible",
+            "Fixture.ConvertibleInner",
+            "Fixture.CultureInner",
+            "Fixture.Holder",
+            "Fixture.InterfaceParsable",
+            "Fixture.ParsableId",
+            "Fixture.ParsableWithCulture",
+        });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_ApiControllerInfersBodyForComplexParametersOnly()
+    {
+        var compilation = CompileSimpleTypes("""
+                [ApiController]
+                public class ItemsController : ControllerBase
+                {
+                    // a simple parameter is inferred [FromQuery], a complex one [FromBody]
+                    [HttpGet("a")] public void A(Convertible convertible, ParsableId id, ParsableWithCulture culture) { }
+                    [HttpPost("b")] public void B(Holder holder) { }
+                }
+            """);
+
+        // below the complex Holder the serializer reads the properties, so its simple-looking properties are stored
+        BoundTypeNames(compilation).ShouldBe(new[]
+        {
+            "Fixture.Convertible",
+            "Fixture.ConvertibleInner",
+            "Fixture.Holder",
+            "Fixture.ParsableId",
+        });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_ATypeConverterAttributeDeclaredInUserCodeDoesNotMakeATypeSimple()
+    {
+        var compilation = Compile("""
+            using System;
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace System.ComponentModel
+            {
+                public class TypeConverterAttribute : Attribute
+                {
+                    public TypeConverterAttribute(Type type) { }
+                }
+            }
+
+            namespace Fixture
+            {
+                [System.ComponentModel.TypeConverter(typeof(object))]
+                public class LookalikeConvertible { }
+
+                public class ItemsController : ControllerBase
+                {
+                    [HttpGet] public void Get(LookalikeConvertible value) { }
+                }
+            }
+            """);
+
+        BoundTypeNames(compilation).ShouldBe(new[] { "Fixture.LookalikeConvertible" });
     }
 }
