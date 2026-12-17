@@ -170,30 +170,37 @@ namespace Agoda.Analyzers.Helpers
         }
 
         /// <summary>
-        /// True when <paramref name="type"/> is a public, non-abstract, non-nested, closed class that MVC would treat
-        /// as a controller: it derives from <c>ControllerBase</c>, has <c>[Controller]</c> (including
+        /// True when <paramref name="type"/> is a public, non-abstract, non-static, non-nested, closed class that MVC would
+        /// treat as a controller: it derives from <c>ControllerBase</c>, has <c>[Controller]</c> (including
         /// <c>[ApiController]</c>, which derives from it) on itself or a base type, or (legacy fallback, the only name
-        /// based check) its name ends in <c>Controller</c>, ignoring case. <c>[NonController]</c> on the type itself
-        /// opts out. Abstract and non-public base classes are not controllers; their actions belong to the concrete
-        /// controllers that derive from them (see <see cref="GetActionMethods"/>).
+        /// based check) its name ends in <c>Controller</c>, ignoring case. <c>[NonController]</c> opts out, on the type
+        /// itself or on any base type: the attribute is inherited, and MVC looks it up with <c>inherit: true</c>, so the
+        /// concrete and abstract subclasses of a <c>[NonController]</c> class are not controllers either, and neither are
+        /// their actions (<see cref="GetActionMethods"/> is empty for them). Abstract and non-public base classes are
+        /// not controllers; their actions belong to the concrete controllers that derive from them (see
+        /// <see cref="GetActionMethods"/>). The cheap shape checks run before any attribute is read.
         /// </summary>
         public static bool IsControllerType(INamedTypeSymbol type)
         {
-            if (type == null || type.TypeKind != TypeKind.Class)
-                return false;
-            if (HasAttribute(type.GetAttributes(), NonControllerAttribute))
-                return false;
-
-            if (!ControllerBase.IsSelfOrBaseOf(type.BaseType) && !HasControllerAttribute(type)
-                && !type.Name.EndsWith("Controller", StringComparison.OrdinalIgnoreCase))
+            if (type == null
+                || type.TypeKind != TypeKind.Class
+                || type.DeclaredAccessibility != Accessibility.Public
+                || type.IsAbstract
+                || type.IsStatic
+                || type.ContainingType != null
+                || HasOpenGenericParameters(type))
             {
                 return false;
             }
 
-            return type.DeclaredAccessibility == Accessibility.Public
-                && !type.IsAbstract
-                && type.ContainingType == null
-                && !HasOpenGenericParameters(type);
+            if (!ControllerBase.IsSelfOrBaseOf(type.BaseType)
+                && !type.Name.EndsWith("Controller", StringComparison.OrdinalIgnoreCase)
+                && !HasControllerAttribute(type))
+            {
+                return false;
+            }
+
+            return !HasNonControllerAttribute(type);
         }
 
         /// <summary>
@@ -210,9 +217,11 @@ namespace Agoda.Analyzers.Helpers
         /// <summary>
         /// The action methods of the concrete controller <paramref name="controller"/>, including the ones it inherits
         /// from abstract, non-public or generic base classes (a generic base is seen with its type arguments substituted).
-        /// A method hidden by an override or by a method with the same signature further down is reported once, from
-        /// the most derived class. Framework base classes such as <c>ControllerBase</c> contribute nothing.
-        /// Empty when <paramref name="controller"/> is not a controller (see <see cref="IsControllerType"/>).
+        /// A method that is overridden further down is reported once, as the override from the most derived class; an
+        /// override marked <c>[NonAction]</c> hides the method it overrides too. A base method that a derived class hides
+        /// with <c>new</c> is not overridden: it stays an action of its own, as it does in MVC (reflection only drops
+        /// overridden methods), so both are reported. Framework base classes such as <c>ControllerBase</c> contribute
+        /// nothing. Empty when <paramref name="controller"/> is not a controller (see <see cref="IsControllerType"/>).
         /// </summary>
         public static ImmutableArray<IMethodSymbol> GetActionMethods(INamedTypeSymbol controller)
         {
@@ -220,10 +229,9 @@ namespace Agoda.Analyzers.Helpers
                 return ImmutableArray<IMethodSymbol>.Empty;
 
             var actions = ImmutableArray.CreateBuilder<IMethodSymbol>();
-            var seen = new List<IMethodSymbol>();
+            var overridden = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
             for (var type = controller; type != null && type.SpecialType != SpecialType.System_Object && !IsFrameworkAssembly(type.ContainingAssembly); type = type.BaseType)
             {
-                var declared = new List<IMethodSymbol>();
                 foreach (var member in type.GetMembers())
                 {
                     if (!(member is IMethodSymbol method)
@@ -234,12 +242,13 @@ namespace Agoda.Analyzers.Helpers
                         continue;
                     }
 
-                    declared.Add(method);
-                    if (!HasSameSignatureAsAny(seen, method) && IsActionCandidate(method))
+                    if (!overridden.Contains(method) && IsActionCandidate(method))
                         actions.Add(method);
-                }
 
-                seen.AddRange(declared);
+                    // Only the override chain removes a base method; a method hidden with `new` is a different method.
+                    for (var baseMethod = method.OverriddenMethod; baseMethod != null; baseMethod = baseMethod.OverriddenMethod)
+                        overridden.Add(baseMethod);
+                }
             }
 
             return actions.ToImmutable();
@@ -580,31 +589,6 @@ namespace Agoda.Analyzers.Helpers
             return true;
         }
 
-        private static bool HasSameSignatureAsAny(List<IMethodSymbol> methods, IMethodSymbol method)
-        {
-            foreach (var other in methods)
-            {
-                if (other.Name != method.Name
-                    || other.Parameters.Length != method.Parameters.Length
-                    || other.TypeParameters.Length != method.TypeParameters.Length)
-                {
-                    continue;
-                }
-
-                var same = true;
-                for (var i = 0; i < other.Parameters.Length && same; i++)
-                {
-                    same = other.Parameters[i].RefKind == method.Parameters[i].RefKind
-                        && SymbolEqualityComparer.Default.Equals(other.Parameters[i].Type, method.Parameters[i].Type);
-                }
-
-                if (same)
-                    return true;
-            }
-
-            return false;
-        }
-
         // MVC looks for route attributes on the method itself and, when it declares none, on the root of its override chain
         // (GetBaseDefinition). The route attributes found there replace the ones MVC would otherwise inherit.
         private static ImmutableArray<AttributeData> GetEffectiveRouteAttributes(IMethodSymbol action)
@@ -705,6 +689,18 @@ namespace Agoda.Analyzers.Helpers
             return verbs;
         }
 
+        // [NonController] on the type or on any base type: the attribute is sealed and AttributeUsage.Inherited is true.
+        private static bool HasNonControllerAttribute(INamedTypeSymbol type)
+        {
+            for (var candidate = type; candidate != null && candidate.SpecialType != SpecialType.System_Object; candidate = candidate.BaseType)
+            {
+                if (HasAttribute(candidate.GetAttributes(), NonControllerAttribute))
+                    return true;
+            }
+
+            return false;
+        }
+
         private static bool HasControllerAttribute(INamedTypeSymbol type)
         {
             for (var candidate = type; candidate != null; candidate = candidate.BaseType)
@@ -780,29 +776,30 @@ namespace Agoda.Analyzers.Helpers
             }
         }
 
+        // AttributeUsage.Inherited of the attribute class. As in reflection, a class without an [AttributeUsage] of its own
+        // takes the one of its nearest base class that has one; with none anywhere the default is true.
         private static bool IsInheritedAttribute(AttributeData attribute)
         {
-            var attributeClass = attribute.AttributeClass;
-            if (attributeClass == null)
-                return false;
-
-            foreach (var usage in attributeClass.GetAttributes())
+            for (var attributeClass = attribute.AttributeClass; attributeClass != null; attributeClass = attributeClass.BaseType)
             {
-                if (usage.AttributeClass == null
-                    || usage.AttributeClass.Name != "AttributeUsageAttribute"
-                    || usage.AttributeClass.ContainingNamespace == null
-                    || usage.AttributeClass.ContainingNamespace.ToDisplayString() != "System")
+                foreach (var usage in attributeClass.GetAttributes())
                 {
-                    continue;
-                }
+                    if (usage.AttributeClass == null
+                        || usage.AttributeClass.Name != "AttributeUsageAttribute"
+                        || usage.AttributeClass.ContainingNamespace == null
+                        || usage.AttributeClass.ContainingNamespace.ToDisplayString() != "System")
+                    {
+                        continue;
+                    }
 
-                foreach (var named in usage.NamedArguments)
-                {
-                    if (named.Key == "Inherited" && named.Value.Value is bool inherited)
-                        return inherited;
-                }
+                    foreach (var named in usage.NamedArguments)
+                    {
+                        if (named.Key == "Inherited" && named.Value.Value is bool inherited)
+                            return inherited;
+                    }
 
-                return true;
+                    return true;
+                }
             }
 
             return true;

@@ -374,6 +374,7 @@ namespace Fixture
             .ShouldNotContain("ComVisibleAttribute");
     }
 
+    [Test]
     public void AspNetCoreSymbols_EffectiveAttributes_FollowOverrideChainAndAttributeUsage()
     {
         var compilation = Compile(@"
@@ -998,10 +999,12 @@ namespace Fixture
     {
         var compilation = Compile(InheritedActionsSource);
 
-        // most derived first; an override or a method with the same signature further up is not reported twice;
-        // [NonAction], static and non-public methods and the framework base class contribute nothing
-        Names(AspNetCoreSymbols.GetActionMethods(TypeOf(compilation, "Fixture.OrdersController")))
-            .ShouldBe(new[] { "Get", "Own", "Plain", "Create" });
+        // most derived first; an override is not reported twice, but a base method hidden with `new` is another method
+        // and stays; [NonAction], static and non-public methods and the framework base class contribute nothing
+        var orders = AspNetCoreSymbols.GetActionMethods(TypeOf(compilation, "Fixture.OrdersController"));
+        Names(orders).ShouldBe(new[] { "Get", "Own", "Plain", "Create", "Plain" });
+        orders.Select(m => m.ContainingType.OriginalDefinition.Name).ShouldBe(
+            new[] { "OrdersController", "OrdersController", "OrdersController", "BaseController", "BaseController" });
         Names(AspNetCoreSymbols.GetActionMethods(TypeOf(compilation, "Fixture.OpenController"))).ShouldBe(new[] { "Get", "Create", "Plain" });
         Names(AspNetCoreSymbols.GetActionMethods(TypeOf(compilation, "Fixture.ConcreteController"))).ShouldBe(new[] { "FromAbstract" });
 
@@ -1427,5 +1430,188 @@ namespace Fixture
         cancelled.Cancel();
         Should.Throw<OperationCanceledException>(() => AspNetCoreSymbols.GetRequestBoundTypes(compilation, cancelled.Token));
         Should.Throw<ArgumentNullException>(() => AspNetCoreSymbols.GetRequestBoundTypes(null, CancellationToken.None));
+    }
+
+    // ---------------------------------------------------------------- review findings
+
+    [Test]
+    public void AspNetCoreSymbols_NonControllerOnABaseType_IsInheritedByEveryDerivedController()
+    {
+        var compilation = Compile("""
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                public class ConcreteBodyDto { }
+                public class AbstractBodyDto { }
+
+                [NonController]
+                public class ConcreteHiddenBase : ControllerBase
+                {
+                    [HttpGet("base")] public string FromBase() => "x";
+                }
+
+                public class FromConcreteController : ConcreteHiddenBase
+                {
+                    [HttpPost("derived")] public void Own([FromBody] ConcreteBodyDto dto) { }
+                }
+
+                public class FarDescendantController : FromConcreteController { }
+
+                [NonController]
+                public abstract class AbstractHiddenBase : ControllerBase { }
+
+                public class FromAbstractController : AbstractHiddenBase
+                {
+                    [HttpPost("derived")] public void Own([FromBody] AbstractBodyDto dto) { }
+                }
+
+                public class VisibleController : ControllerBase
+                {
+                    public string Index() => "x";
+                }
+            }
+            """);
+
+        foreach (var name in new[] { "ConcreteHiddenBase", "FromConcreteController", "FarDescendantController", "AbstractHiddenBase", "FromAbstractController" })
+        {
+            var type = TypeOf(compilation, "Fixture." + name);
+            AspNetCoreSymbols.IsControllerType(type).ShouldBeFalse(name);
+            AspNetCoreSymbols.GetActionMethods(type).ShouldBeEmpty(name);
+        }
+
+        AspNetCoreSymbols.IsActionMethod(MethodOf(compilation, "Fixture.FromConcreteController", "Own")).ShouldBeFalse();
+        AspNetCoreSymbols.IsControllerType(TypeOf(compilation, "Fixture.VisibleController")).ShouldBeTrue();
+
+        // the actions of the opted-out classes are not seen by the request binding walk either
+        BoundTypeNames(compilation).ShouldBeEmpty();
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_StaticClass_IsNotAController()
+    {
+        var compilation = Compile("""
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                public class ParameterDto { }
+
+                public static class StaticController
+                {
+                    public static string Index() => "x";
+                }
+
+                [ApiController]
+                public static class StaticApi { }
+
+                public class RealController : ControllerBase
+                {
+                    public string Index(ParameterDto dto) => "x";
+                }
+            }
+            """);
+
+        AspNetCoreSymbols.IsControllerType(TypeOf(compilation, "Fixture.StaticController")).ShouldBeFalse();
+        AspNetCoreSymbols.IsControllerType(TypeOf(compilation, "Fixture.StaticApi")).ShouldBeFalse();
+        AspNetCoreSymbols.GetActionMethods(TypeOf(compilation, "Fixture.StaticController")).ShouldBeEmpty();
+        AspNetCoreSymbols.IsControllerType(TypeOf(compilation, "Fixture.RealController")).ShouldBeTrue();
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetActionMethods_KeepsABaseMethodHiddenWithNew_ButDropsOverriddenOnes()
+    {
+        var compilation = Compile("""
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                public abstract class HideBase : ControllerBase
+                {
+                    [HttpGet("hide/base")] public string M() => "b";
+                }
+
+                public class HideController : HideBase
+                {
+                    [HttpGet("hide/derived")] public new string M() => "d";
+                }
+
+                public abstract class VirtualBase : ControllerBase
+                {
+                    [HttpGet("v/ov")] public virtual string Ov() => "b";
+                    [HttpGet("v/na")] public virtual string Na() => "b";
+                }
+
+                public class VirtualController : VirtualBase
+                {
+                    public override string Ov() => "d";
+                    [NonAction] public override string Na() => "d";
+                }
+            }
+            """);
+
+        // `new` does not remove the base method: reflection, and so MVC, still sees both
+        var hide = TypeOf(compilation, "Fixture.HideController");
+        var hidden = AspNetCoreSymbols.GetActionMethods(hide);
+        hidden.Select(m => m.ContainingType.Name).ShouldBe(new[] { "HideController", "HideBase" });
+        hidden.Select(m => string.Join(",", AspNetCoreSymbols.GetRouteTemplates(m, hide))).ShouldBe(new[] { "hide/derived", "hide/base" });
+
+        // an override replaces the method it overrides, and an overriding [NonAction] hides both
+        var overrides = AspNetCoreSymbols.GetActionMethods(TypeOf(compilation, "Fixture.VirtualController"));
+        Names(overrides).ShouldBe(new[] { "Ov" });
+        overrides.Single().ContainingType.Name.ShouldBe("VirtualController");
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_EffectiveAttributes_AttributeUsageIsTakenFromTheNearestBaseAttributeClass()
+    {
+        var compilation = Compile("""
+            using System;
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                [AttributeUsage(AttributeTargets.All, Inherited = false)]
+                public class NotInheritedBaseAttribute : Attribute { }
+
+                // no AttributeUsage of its own: reflection takes the one of NotInheritedBaseAttribute, so not inherited
+                public class NoUsageDerivedAttribute : NotInheritedBaseAttribute { }
+                public class NoUsageGrandchildAttribute : NoUsageDerivedAttribute { }
+
+                // its own AttributeUsage wins over the base's
+                [AttributeUsage(AttributeTargets.All, Inherited = true)]
+                public class InheritedAgainAttribute : NotInheritedBaseAttribute { }
+
+                [AttributeUsage(AttributeTargets.All)]
+                public class InheritedBaseAttribute : Attribute { }
+                public class InheritedDerivedAttribute : InheritedBaseAttribute { }
+
+                public class NoUsageAnywhereBaseAttribute : Attribute { }
+                public class NoUsageAnywhereDerivedAttribute : NoUsageAnywhereBaseAttribute { }
+
+                [NoUsageDerived, NoUsageGrandchild, InheritedAgain, InheritedDerived, NoUsageAnywhereDerived]
+                public abstract class BaseController : ControllerBase
+                {
+                    [NoUsageDerived, NoUsageGrandchild, InheritedAgain, InheritedDerived, NoUsageAnywhereDerived]
+                    public virtual string Index() => "x";
+                }
+
+                public class ChildController : BaseController
+                {
+                    public override string Index() => "x";
+                }
+            }
+            """);
+
+        var names = AspNetCoreSymbols.GetEffectiveAttributes(MethodOf(compilation, "Fixture.ChildController", "Index"))
+            .Select(a => a.AttributeClass.Name)
+            .ToArray();
+
+        // from the overridden method and from the base class
+        names.ShouldNotContain("NoUsageDerivedAttribute");
+        names.ShouldNotContain("NoUsageGrandchildAttribute");
+        names.Count(n => n == "InheritedAgainAttribute").ShouldBe(2);
+        names.Count(n => n == "InheritedDerivedAttribute").ShouldBe(2);
+        names.Count(n => n == "NoUsageAnywhereDerivedAttribute").ShouldBe(2);
     }
 }
