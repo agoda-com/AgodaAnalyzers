@@ -36,13 +36,8 @@ jobs:
       run: dotnet build ${{ env.SOLUTION_FILE }} --configuration Release --no-restore
 
     - name: Run Unit Tests and Generate Coverage
-      uses: glennawatson/coverlet-msbuild@v1
-      with:
-        project-files: '**/*Test.csproj'
-        no-build: true  
-        output-format: cobertura
-        output: results
-        configuration: Release
+      working-directory: ${{ env.GIT_REPO_ROOT }}
+      run: dotnet test Agoda.Analyzers.Test/Agoda.Analyzers.Test.csproj --configuration Release --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:CoverletOutput=results
         
     - name: Pack Release
       if: github.ref == 'refs/heads/master'
@@ -70,6 +65,12 @@ jobs:
     needs: build
     name: Deploy Packages
     runs-on: ubuntu-latest
+    # Fork PRs get no OIDC token, so they can't publish.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Must match the nuget.org trusted publishing policy (workflow build.yml, environment production).
+    environment: production
+    permissions:
+      id-token: write
     steps:
       - name: Download Package artifact
         uses: actions/download-artifact@master
@@ -82,8 +83,14 @@ jobs:
         with:
           dotnet-version: ${{ env.NETCORE_VERSION }}
 
+      - name: NuGet login (trusted publishing)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet
-        run: dotnet nuget push nupkg/**/*.nupkg -k ${{ secrets.NUGET_API_KEY }} -s https://nuget.org --skip-duplicate
+        run: dotnet nuget push nupkg/**/*.nupkg -k ${{ steps.nuget-login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate
 
         
   release:
