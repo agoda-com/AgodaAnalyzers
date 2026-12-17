@@ -102,10 +102,10 @@ Some security rules read options from `.editorconfig`. List values are comma sep
 
 | Key | Default | Meaning |
 |---|---|---|
-| `ag0056.anonymous_route_allow_list` | `health,healthz,ready,readiness,live,liveness,ping,version` | Route segments allowed on anonymous endpoints |
+| `ag0056.anonymous_route_allow_list` | `health,healthz,ready,readiness,live,liveness,ping,version` | Routes that may allow anonymous access |
 | `ag0057.sensitive_name_parts` | `token,password,secret,apikey,connectionstring,cookie,authorization` | Name parts that mark a value as sensitive |
-| `ag0057.safe_projection_methods` | empty | Methods whose result is safe to expose |
-| `ag0059.allow_public_swagger` | `false` | Allow Swagger endpoints to be publicly reachable |
+| `ag0057.safe_projection_methods` | empty | Methods whose result is safe to log |
+| `ag0059.allow_public_swagger` | `false` | Allow Swagger UI and OpenAPI to be mapped outside an environment check |
 | `ag0062.headers_set_at_ingress` | `false` | Security headers are already set at ingress, outside this application |
 | `ag0064.max_span_attribute_names` | `MaxDateSpan` | Attribute names that cap a date span |
 | `ag0065.trusted_proxy_helpers` | empty | Helper methods trusted to resolve the client address behind a proxy |
