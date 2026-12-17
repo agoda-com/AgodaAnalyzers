@@ -1663,7 +1663,8 @@ namespace Fixture
             {
                 public class BatchItem { public BatchChild Child { get; set; } }
                 public class BatchChild { }
-                public class Batch : List<BatchItem> { public string Name { get; set; } }
+                public class MetaDto { }
+                public class Batch : List<BatchItem> { public string Name { get; set; } public MetaDto Meta { get; set; } }
 
                 public class Item { }
                 public class PagedList<T> : List<T> { public int Page { get; set; } }
@@ -1810,6 +1811,32 @@ namespace Fixture
                 public Convertible Converted { get; set; }
             }
 
+            public class ArrayInner { }
+            public readonly struct ParsableInArray
+            {
+                public ArrayInner Inner { get; }
+                public static bool TryParse(string text, out ParsableInArray result) { result = default; return true; }
+            }
+
+            public class ListInner { }
+            [TypeConverter(typeof(ConvertibleConverter))]
+            public class ConvertibleInList { public ListInner Inner { get; set; } }
+
+            public class DictionaryInner { }
+            [TypeConverter(typeof(ConvertibleConverter))]
+            public class ConvertibleInDictionary { public DictionaryInner Inner { get; set; } }
+
+            public class PairInner { }
+            [TypeConverter(typeof(ConvertibleConverter))]
+            public class ConvertibleInPair { public PairInner Inner { get; set; } }
+
+            public class NullableInner { }
+            public readonly struct ParsableNullable
+            {
+                public NullableInner Inner { get; }
+                public static bool TryParse(string text, out ParsableNullable result) { result = default; return true; }
+            }
+
         """;
 
     private static CSharpCompilation CompileSimpleTypes(string controllers) => Compile(SimpleTypesDeclarations + controllers + "\n}");
@@ -1878,6 +1905,89 @@ namespace Fixture
             "Fixture.Holder",
             "Fixture.ParsableId",
         });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_ApiControllerReadsCollectionsAndPairsOfSimpleTypesAsBody()
+    {
+        var compilation = CompileSimpleTypes("""
+                [ApiController]
+                public class ItemsController : ControllerBase
+                {
+                    // the parameter type itself decides: an array, a list, a dictionary or a pair is complex and read by
+                    // the serializer, which fills the elements as objects; Nullable<T> is the one wrapper that stays simple
+                    [HttpPost("a")] public void A(
+                        ParsableInArray[] array,
+                        List<ConvertibleInList> list,
+                        Dictionary<string, ConvertibleInDictionary> map,
+                        KeyValuePair<string, ConvertibleInPair> pair,
+                        ParsableNullable? nullable) { }
+                }
+            """);
+
+        BoundTypeNames(compilation).ShouldBe(new[]
+        {
+            "Fixture.ArrayInner",
+            "Fixture.ConvertibleInDictionary",
+            "Fixture.ConvertibleInList",
+            "Fixture.ConvertibleInPair",
+            "Fixture.DictionaryInner",
+            "Fixture.ListInner",
+            "Fixture.PairInner",
+            "Fixture.ParsableInArray",
+        });
+    }
+
+    [Test]
+    public void AspNetCoreSymbols_GetRequestBoundTypes_ApiControllerOnABaseClassOrOnTheAssemblyInfersBody()
+    {
+        const string declarations = """
+            using System;
+            using System.ComponentModel;
+            using Microsoft.AspNetCore.Mvc;
+
+            namespace Fixture
+            {
+                public class ConvertedInner { }
+                public class ConvertedConverter : TypeConverter { }
+                [TypeConverter(typeof(ConvertedConverter))]
+                public class Converted { public ConvertedInner Inner { get; set; } }
+                public class Holder { public Converted C { get; set; } }
+            """;
+
+        string[] Bound(string source) => BoundTypeNames(Compile(declarations + source));
+
+        // Converted is read by the serializer, so stored, only under an API controller
+        var stored = new[] { "Fixture.Converted", "Fixture.ConvertedInner", "Fixture.Holder" };
+
+        Bound("""
+                public class ItemsController : ControllerBase
+                {
+                    [HttpPost] public void Post(Holder holder) { }
+                }
+            }
+            """).ShouldBe(new[] { "Fixture.Holder" });
+
+        Bound("""
+                [ApiController]
+                public abstract class ApiBase : ControllerBase { }
+
+                public class ItemsController : ApiBase
+                {
+                    [HttpPost] public void Post(Holder holder) { }
+                }
+            }
+            """).ShouldBe(stored);
+
+        // an assembly level [ApiController] applies to every controller of the assembly
+        BoundTypeNames(Compile(
+            declarations.Replace("namespace Fixture", "[assembly: ApiController]\n\nnamespace Fixture") + """
+                public class ItemsController : ControllerBase
+                {
+                    [HttpPost] public void Post(Holder holder) { }
+                }
+            }
+            """)).ShouldBe(stored);
     }
 
     [Test]

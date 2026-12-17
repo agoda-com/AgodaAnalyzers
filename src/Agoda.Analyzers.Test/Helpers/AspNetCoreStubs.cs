@@ -210,7 +210,7 @@ internal static class AspNetCoreStubs
             [AttributeUsage(AttributeTargets.Class, Inherited = true)]
             public class ControllerAttribute : Attribute { }
 
-            [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
+            [AttributeUsage(AttributeTargets.Assembly | AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
             public class ApiControllerAttribute : ControllerAttribute { }
 
             [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]

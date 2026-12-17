@@ -420,7 +420,8 @@ namespace Agoda.Analyzers.Helpers
         /// framework collection interface (<c>IEnumerable&lt;T&gt;</c>, ...). A generic framework interface that is not a
         /// collection (<c>ILogger&lt;T&gt;</c>) is a service, not data, and is not followed. The framework generic itself is
         /// never stored. A user type that implements <c>IEnumerable&lt;T&gt;</c> (<c>class Batch : List&lt;Item&gt;</c>,
-        /// <c>PagedList&lt;T&gt; : List&lt;T&gt;</c>) is stored, and so are the element types, one level below it.
+        /// <c>PagedList&lt;T&gt; : List&lt;T&gt;</c>) is stored, and so are the element types, one level below it; its own
+        /// properties are not followed, because neither MVC's collection binder nor a serializer binds them.
         /// Generic user types are stored as their <see cref="ISymbol.OriginalDefinition"/>, while the type arguments flow
         /// through their properties.
         /// </para>
@@ -433,7 +434,9 @@ namespace Agoda.Analyzers.Helpers
         /// <c>[FromQuery]</c> for a simple type), <c>[FromQuery]</c>, <c>[FromForm]</c>, and the properties below them. It
         /// does not apply under <c>[FromBody]</c>, nor below a complex parameter of an <c>[ApiController]</c> (which infers
         /// <c>[FromBody]</c> for it), because the serializer reads the body and ignores type converters: such a type is
-        /// stored with its properties. An explicit <c>[FromBody]</c> on a simple type stores it.
+        /// stored with its properties. An explicit <c>[FromBody]</c> on a simple type stores it. Only the parameter type
+        /// itself counts: the elements of an array, list, dictionary or pair parameter of an <c>[ApiController]</c> are
+        /// read by the serializer and stay complex, while <c>Nullable&lt;T&gt;</c> is as simple as <c>T</c>.
         /// </para>
         /// <para>
         /// Known limitation: <c>[ApiController]</c> infers <c>[FromServices]</c> for a complex parameter that is registered
@@ -531,9 +534,12 @@ namespace Agoda.Analyzers.Helpers
             {
                 _ct.ThrowIfCancellationRequested();
 
+                // An [ApiController] infers the source from the parameter type itself: an array, a collection or a pair is
+                // complex, so its elements are read by the serializer, whatever converters they have. Only Nullable<T> stays
+                // as simple as its argument.
                 if (type is IArrayTypeSymbol array)
                 {
-                    Visit(array.ElementType, depth, allowInterface, mode);
+                    Visit(array.ElementType, depth, allowInterface, ElementMode(mode, false));
                     return;
                 }
 
@@ -542,8 +548,9 @@ namespace Agoda.Analyzers.Helpers
 
                 if (IsLookedThrough(named))
                 {
+                    var argumentMode = ElementMode(mode, named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T);
                     foreach (var argument in named.TypeArguments)
-                        Visit(argument, depth, allowInterface, mode);
+                        Visit(argument, depth, allowInterface, argumentMode);
                     return;
                 }
 
@@ -564,11 +571,19 @@ namespace Agoda.Analyzers.Helpers
                 var childMode = mode == BindingMode.Inferred ? BindingMode.Body : mode;
 
                 // A collection class (class Batch : List<Item>) carries its element type, one level below it.
+                var isCollection = false;
                 foreach (var @interface in named.AllInterfaces)
                 {
                     if (@interface.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+                    {
+                        isCollection = true;
                         Visit(@interface.TypeArguments[0], depth + 1, false, childMode);
+                    }
                 }
+
+                // The properties of a collection class are not bound: MVC fills the elements and the serializer too.
+                if (isCollection)
+                    return;
 
                 for (var t = named; t != null && !IsFramework(t); t = t.BaseType)
                 {
@@ -584,6 +599,9 @@ namespace Agoda.Analyzers.Helpers
                     }
                 }
             }
+
+            private static BindingMode ElementMode(BindingMode mode, bool isNullable) =>
+                mode == BindingMode.Inferred && !isNullable ? BindingMode.Body : mode;
 
             // Generic framework types carry bound types as type arguments (List<T>, KeyValuePair<K, V>, ValueTuple<...>,
             // Nullable<T>, JsonPatchDocument<T>). A generic framework interface is followed only when it is a collection:
