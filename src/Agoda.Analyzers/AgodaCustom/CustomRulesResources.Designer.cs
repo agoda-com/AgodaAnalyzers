@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to This file response uses a content type that is not a compile-time constant and sets no download name. The browser may render the content inline from this origin. Use a constant content type or set a download name.
+        ///   Looks up a localized string similar to This file response uses a content type that is not a compile-time constant and sets no download name, so the browser shows the file inline as whatever type the data says.
         /// </summary>
         public static string AG0063MessageFormat {
             get {
