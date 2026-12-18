@@ -59,7 +59,9 @@ jobs:
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: src/Agoda.Analyzers.Test/results.cobertura.xml  # optional
-        fail_ci_if_error: true # optional (default = false)
+        # Fork PRs can't read CODECOV_TOKEN, so their tokenless uploads can hit Codecov's
+        # shared rate limit (429). Only fail the build on upload errors when the token is available.
+        fail_ci_if_error: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
   deploy:
     needs: build
