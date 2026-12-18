@@ -34,6 +34,7 @@ AG0049 | Agoda.CSharp.CustomQualityRules | Warning | AG0049AvoidWaitForResponseA
 AG0051 | Agoda.CSharp.CustomQualityRules | Warning | AG0051DetectHardcodedDateLiterals, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0051.md)
 AG0052 | Agoda.CSharp.CustomQualityRules | Warning | AG0052PreventHardcodedTaskDelayInTests, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0052.md)
 AG0054 | Agoda.CSharp.CustomQualityRules | Warning | AG0054DetectSplitBindingStepDefinitions, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0054.md)
+AG0057 | Agoda.CSharp.SecurityRules | Warning | AG0057DoNotLogSecretsOrWholeRequestData, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0057.md)
 SA1106 | StyleCop.CSharp.ReadabilityRules | Warning | SA1106CodeMustNotContainEmptyStatements
 SA1107 | StyleCop.CSharp.ReadabilityRules | Warning | SA1107CodeMustNotContainMultipleStatementsOnOneLine
 SA1123 | StyleCop.CSharp.ReadabilityRules | Warning | SA1123DoNotPlaceRegionsWithinElements
