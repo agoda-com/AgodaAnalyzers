@@ -347,4 +347,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0060Title" xml:space="preserve">
+    <value>AddSwaggerGen should declare a security definition when bearer authentication is used</value>
+  </data>
+  <data name="AG0060MessageFormat" xml:space="preserve">
+    <value>AddSwaggerGen declares no security definition, but JWT bearer authentication is registered. Call AddSecurityDefinition in the AddSwaggerGen options so that Swagger UI and generated clients can send the bearer token.</value>
+  </data>
+  <data name="AG0060Description" xml:space="preserve">
+    <value>When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.</value>
+  </data>
 </root>
