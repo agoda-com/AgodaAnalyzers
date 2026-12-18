@@ -234,7 +234,7 @@ namespace Agoda.Analyzers.Test.AgodaCustom
             diagnostics.Count.ShouldBe(1);
             diagnostics[0].Id.ShouldBe("AG0064");
             diagnostics[0].Severity.ShouldBe(DiagnosticSeverity.Warning);
-            diagnostics[0].GetMessage().ShouldBe("Request member 'RoomIds' of 'BulkRequest' has no maximum item count");
+            diagnostics[0].GetMessage().ShouldBe("Request member 'RoomIds' of 'BulkRequest' has no maximum item count, so a single request can make the service do an unbounded amount of work and slow it down or take it down for everyone. Set an upper bound with a validation attribute (for example [MaxLength] on a collection) or a validator rule. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0064.md");
             diagnostics[0].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(LineOf(source, "RoomIds"));
             diagnostics[0].Descriptor.Category.ShouldBe("Agoda.CSharp.SecurityRules");
             diagnostics[0].Descriptor.IsEnabledByDefault.ShouldBeTrue();
@@ -286,7 +286,7 @@ namespace Agoda.Analyzers.Test.AgodaCustom
             var diagnostics = await RunAsync(source);
 
             diagnostics.Count.ShouldBe(1);
-            diagnostics[0].GetMessage().ShouldBe("Request member 'To' of 'SearchRequest' has no maximum date span from 'From'");
+            diagnostics[0].GetMessage().ShouldBe("Request member 'To' of 'SearchRequest' has no maximum date span from 'From', so a single request can make the service do an unbounded amount of work and slow it down or take it down for everyone. Set an upper bound with a validation attribute (for example [MaxLength] on a collection) or a validator rule. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0064.md");
             diagnostics[0].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(LineOf(source, "DateTime To"));
         }
 
@@ -1296,7 +1296,7 @@ namespace Agoda.Analyzers.Test.AgodaCustom
 
             var diagnostics = await RunAsync(source, fluentValidation: false);
 
-            diagnostics.Select(d => d.GetMessage()).ShouldBe(new[] { "Request member 'Unbounded' of 'BulkRequest' has no maximum item count" });
+            diagnostics.Select(d => d.GetMessage()).ShouldBe(new[] { "Request member 'Unbounded' of 'BulkRequest' has no maximum item count, so a single request can make the service do an unbounded amount of work and slow it down or take it down for everyone. Set an upper bound with a validation attribute (for example [MaxLength] on a collection) or a validator rule. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0064.md" });
         }
 
         // ---------------------------------------------------------------- date ranges

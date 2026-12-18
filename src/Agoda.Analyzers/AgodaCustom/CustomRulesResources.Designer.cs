@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Request member &apos;{0}&apos; of &apos;{1}&apos; has no maximum {2}.
+        ///   Looks up a localized string similar to Request member '{0}' of '{1}' has no maximum {2}, so a single request can make the service do an unbounded amount of work and slow it down or take it down for everyone.
         /// </summary>
         public static string AG0064MessageFormat {
             get {
