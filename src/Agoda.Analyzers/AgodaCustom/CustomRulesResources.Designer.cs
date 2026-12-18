@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to AddSwaggerGen declares no security definition, but JWT bearer authentication is registered. Call AddSecurityDefinition in the AddSwaggerGen options so that Swagger UI and generated clients can send the bearer token.
+        ///   Looks up a localized string similar to AddSwaggerGen declares no security definition, but JWT bearer authentication is registered.
         /// </summary>
         public static string AG0060MessageFormat {
             get {
