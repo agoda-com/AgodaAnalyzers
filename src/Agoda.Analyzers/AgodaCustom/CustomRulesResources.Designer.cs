@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to '{0}' allows anonymous access but is not an allow-listed endpoint: {1}.
+        ///   Looks up a localized string similar to '{0}' can be called without signing in, but it is not an allow-listed anonymous endpoint: {1}.
         /// </summary>
         public static string AG0056MessageFormat {
             get {
