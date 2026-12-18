@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The request signal '{0}' can be set by the client or a proxy and must not decide authorization, MFA or CAPTCHA behaviour.
+        ///   Looks up a localized string similar to The request signal '{0}' can be set by the client or a proxy, so using it to decide authorization, MFA or CAPTCHA lets a caller pretend to be an internal or trusted user.
         /// </summary>
         public static string AG0065MessageFormat {
             get {
