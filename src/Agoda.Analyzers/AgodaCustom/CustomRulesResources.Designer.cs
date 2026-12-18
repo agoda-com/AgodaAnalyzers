@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to '{0}' makes the API description public in every environment. Register it only inside an environment check such as env.IsDevelopment(), or set ag0059.allow_public_swagger = true if it is meant to be public.
+        ///   Looks up a localized string similar to '{0}' serves the API description in every environment, including Production, so anyone who can reach the service can see every endpoint, and Swagger UI lets them call it.
         /// </summary>
         public static string AG0059MessageFormat {
             get {
