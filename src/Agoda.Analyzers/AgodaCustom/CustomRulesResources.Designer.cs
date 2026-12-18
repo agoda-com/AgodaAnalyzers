@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseRateLimiter must run after UseRouting when endpoint rate-limit policies are used.
+        /// </summary>
+        public static string AG0061Title {
+            get {
+                return ResourceManager.GetString("AG0061Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseRateLimiter is called before UseRouting in this pipeline, so endpoint rate-limit policies are not applied. Call UseRouting first, then UseRateLimiter..
+        /// </summary>
+        public static string AG0061MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0061MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are only applied when the rate limiter runs after routing, because it needs the selected endpoint. Call UseRouting before UseRateLimiter..
+        /// </summary>
+        public static string AG0061Description {
+            get {
+                return ResourceManager.GetString("AG0061Description", resourceCulture);
+            }
+        }
     }
 }
