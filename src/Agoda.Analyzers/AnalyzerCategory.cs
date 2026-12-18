@@ -11,6 +11,11 @@
         internal const string CustomQualityRules = "Agoda.CSharp.CustomQualityRules";
 
         /// <summary>
+        /// Category definition for Agoda security rules
+        /// </summary>
+        internal const string SecurityRules = "Agoda.CSharp.SecurityRules";
+
+        /// <summary>
         /// Category definition for documentation rules.
         /// </summary>
         internal const string DocumentationRules = "StyleCop.CSharp.DocumentationRules";

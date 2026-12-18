@@ -87,6 +87,40 @@ Merged rules will be automatically added to our internal SonarQube instance. The
 
 To generate a jar file from this project for use with SonarQube we have prepared a fork of the Sonar team's project that has been updated to 1.3 [here]( https://github.com/agoda-com/sonarqube-roslyn-sdk).
 
+## Security rules
+
+Security rules are reported under the category `Agoda.CSharp.SecurityRules`. To set the severity of every rule in the category at once, add this to your `.editorconfig`:
+
+```ini
+[*.cs]
+dotnet_analyzer_diagnostic.category-Agoda.CSharp.SecurityRules.severity = warning
+```
+
+An individual `dotnet_diagnostic.AG0NNN.severity` entry still wins over the category setting.
+
+Some security rules read options from `.editorconfig`. List values are comma separated, entries are trimmed and an empty entry (`a,,b`) is an error. Boolean values are `true` or `false`. A key that is not set uses its default, and `unset` clears a value set in a parent `.editorconfig`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ag0056.anonymous_route_allow_list` | `health,healthz,ready,readiness,live,liveness,ping,version` | Routes that may allow anonymous access |
+| `ag0057.sensitive_name_parts` | `token,password,secret,apikey,connectionstring,cookie,authorization` | Name parts that mark a value as sensitive |
+| `ag0057.safe_projection_methods` | empty | Methods whose result is safe to log |
+| `ag0059.allow_public_swagger` | `false` | Allow Swagger UI and OpenAPI to be mapped outside an environment check |
+| `ag0062.headers_set_at_ingress` | `false` | Security headers are already set at ingress, outside this application |
+| `ag0064.max_span_attribute_names` | `MaxDateSpan` | Attribute names that cap a date span |
+| `ag0065.trusted_proxy_helpers` | empty | Helper methods trusted to resolve the client address behind a proxy |
+| `ag0066.secret_name_parts` | `hash,mac,signature,token,secret,apikey` | Name parts that mark a value as a secret |
+
+Example:
+
+```ini
+[*.cs]
+ag0056.anonymous_route_allow_list = health,ready,metrics
+ag0057.safe_projection_methods = Mask,Redact
+ag0059.allow_public_swagger = false
+ag0062.headers_set_at_ingress = true
+```
+
 ## Contributing
 
 [Please read the contributing guidelines](CONTRIBUTING.md)
