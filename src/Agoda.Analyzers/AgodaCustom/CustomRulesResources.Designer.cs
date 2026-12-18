@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Request collections and date ranges should have a maximum.
+        /// </summary>
+        public static string AG0064Title {
+            get {
+                return ResourceManager.GetString("AG0064Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Request member &apos;{0}&apos; of &apos;{1}&apos; has no maximum {2}.
+        /// </summary>
+        public static string AG0064MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0064MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A collection or a start/end date pair that a client sends without an upper bound lets one request cause an unbounded amount of work.
+        /// </summary>
+        public static string AG0064Description {
+            get {
+                return ResourceManager.GetString("AG0064Description", resourceCulture);
+            }
+        }
     }
 }
