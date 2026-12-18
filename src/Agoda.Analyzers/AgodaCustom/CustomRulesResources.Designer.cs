@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Spoofable request signals should not drive security decisions.
+        /// </summary>
+        public static string AG0065Title {
+            get {
+                return ResourceManager.GetString("AG0065Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The request signal '{0}' can be set by the client or a proxy, so using it to decide authorization, MFA or CAPTCHA lets a caller pretend to be an internal or trusted user.
+        /// </summary>
+        public static string AG0065MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0065MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to X-Forwarded-For, X-Forwarded-Host, X-Real-IP, the Host header, User-Agent and the Sec-CH-* client hints are controlled by the caller.
+        /// </summary>
+        public static string AG0065Description {
+            get {
+                return ResourceManager.GetString("AG0065Description", resourceCulture);
+            }
+        }
     }
 }
