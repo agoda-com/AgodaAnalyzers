@@ -347,4 +347,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0067Title" xml:space="preserve">
+    <value>CsvWriter must enable CSV injection protection</value>
+  </data>
+  <data name="AG0067MessageFormat" xml:space="preserve">
+    <value>This CsvWriter does not enable CSV injection protection. Create it with a CsvConfiguration whose InjectionOptions is Escape, Strip or Exception.</value>
+  </data>
+  <data name="AG0067Description" xml:space="preserve">
+    <value>Values that start with =, +, - or @ are treated as formulas when a CSV file is opened in a spreadsheet. CsvHelper only neutralizes them when InjectionOptions is Escape, Strip or Exception; the default is None, and the CultureInfo overload of the CsvWriter constructor cannot set it.</value>
+  </data>
 </root>
