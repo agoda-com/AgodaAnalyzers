@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to CsvWriter must enable CSV injection protection.
+        /// </summary>
+        public static string AG0067Title {
+            get {
+                return ResourceManager.GetString("AG0067Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This CsvWriter does not enable CSV injection protection, so a value that starts with =, +, - or @ is written unchanged and runs as a formula when the file is opened in a spreadsheet.
+        /// </summary>
+        public static string AG0067MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0067MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Values that start with =, +, - or @ are treated as formulas when a CSV file is opened in a spreadsheet. CsvHelper only neutralizes them when InjectionOptions is Escape, Strip or Exception; the default is None, and the CultureInfo overload of the CsvWriter constructor cannot set it.
+        /// </summary>
+        public static string AG0067Description {
+            get {
+                return ResourceManager.GetString("AG0067Description", resourceCulture);
+            }
+        }
     }
 }
