@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to '{0}' looks like a secret, signature or hash but is compared with an ordinary equality check.
+        ///   Looks up a localized string similar to '{0}' looks like a secret, signature or hash but is compared with an ordinary equality check, which stops at the first different character.
         /// </summary>
         public static string AG0066MessageFormat {
             get {
