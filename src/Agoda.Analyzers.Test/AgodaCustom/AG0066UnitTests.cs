@@ -1185,7 +1185,7 @@ namespace Agoda.Analyzers.Test.AgodaCustom
                 // The fixture declares its own Microsoft.Extensions.Primitives; it must not meet the real assembly.
                 var descriptor = new CodeDescriptor
                 {
-                    Code = source.Replace("using Microsoft.AspNetCore.Http;\n", string.Empty).Replace("public HttpRequest Request => null;", string.Empty).Replace("public HttpResponse Response => null;", string.Empty),
+                    Code = source.Replace("using Microsoft.AspNetCore.Http;", string.Empty).Replace("public HttpRequest Request => null;", string.Empty).Replace("public HttpResponse Response => null;", string.Empty),
                     References = new[] { typeof(HMACSHA256).Assembly },
                 };
                 await VerifyDiagnosticsAsync(descriptor, EmptyDiagnosticResults);
