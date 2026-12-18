@@ -217,7 +217,7 @@ class Sample
 
         found.Count.ShouldBe(1);
         found[0].Line.ShouldBe(1);
-        found[0].Message.ShouldBe("Do not pass 'token' to LogInformation: it can write a secret or whole request data to logs and telemetry. Pass a non-sensitive projection of it instead.");
+        found[0].Message.ShouldBe("This call passes 'token' to LogInformation, which can write a secret or whole request data to logs and telemetry. Logs are stored in plain text and read by many people and systems, so credentials and personal data in them can leak. Log only the identifiers, counts and flags that explain the event, or pass a non-sensitive projection of the value. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0057.md");
     }
 
     [Test]

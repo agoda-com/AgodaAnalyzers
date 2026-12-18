@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Do not pass {0} to {1}: it can write a secret or whole request data to logs and telemetry.
+        ///   Looks up a localized string similar to This call passes {0} to {1}, which can write a secret or whole request data to logs and telemetry.
         /// </summary>
         public static string AG0057MessageFormat {
             get {
