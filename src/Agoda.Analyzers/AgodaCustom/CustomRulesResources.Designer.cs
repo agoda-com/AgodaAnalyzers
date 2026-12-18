@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Serve Swagger UI and OpenAPI only behind an environment check
+        /// </summary>
+        public static string AG0059Title {
+            get {
+                return ResourceManager.GetString("AG0059Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' makes the API description public in every environment. Register it only inside an environment check such as env.IsDevelopment(), or set ag0059.allow_public_swagger = true if it is meant to be public.
+        /// </summary>
+        public static string AG0059MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0059MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseSwagger, UseSwaggerUI, MapSwagger and MapOpenApi publish the API surface, and Swagger UI lets anyone call it. Register them only inside an if statement on IsDevelopment(), IsStaging() or IsEnvironment(...) of the host environment, so Production does not serve them.
+        /// </summary>
+        public static string AG0059Description {
+            get {
+                return ResourceManager.GetString("AG0059Description", resourceCulture);
+            }
+        }
     }
 }
