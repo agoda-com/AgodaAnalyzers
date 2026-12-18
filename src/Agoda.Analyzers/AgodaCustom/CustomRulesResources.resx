@@ -347,4 +347,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0058Title" xml:space="preserve">
+    <value>Hangfire dashboard requires an authorization filter</value>
+  </data>
+  <data name="AG0058MessageFormat" xml:space="preserve">
+    <value>Hangfire dashboard is registered without DashboardOptions whose Authorization is a non-empty collection of filters. Pass options with an explicit authorization filter.</value>
+  </data>
+  <data name="AG0058Description" xml:space="preserve">
+    <value>UseHangfireDashboard and MapHangfireDashboard should be given DashboardOptions whose Authorization property is set to a non-empty collection of authorization filters, so who can open the dashboard is an explicit decision in code. Without options, or with a null or empty Authorization, nothing in the code says who may open the dashboard.</value>
+  </data>
 </root>

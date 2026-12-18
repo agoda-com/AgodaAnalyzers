@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hangfire dashboard requires an authorization filter.
+        /// </summary>
+        public static string AG0058Title {
+            get {
+                return ResourceManager.GetString("AG0058Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hangfire dashboard is registered without DashboardOptions whose Authorization is a non-empty collection of filters.
+        /// </summary>
+        public static string AG0058MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0058MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseHangfireDashboard and MapHangfireDashboard should be given DashboardOptions whose Authorization property is set to a non-empty collection of authorization filters.
+        /// </summary>
+        public static string AG0058Description {
+            get {
+                return ResourceManager.GetString("AG0058Description", resourceCulture);
+            }
+        }
     }
 }
