@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to UseRateLimiter is called before UseRouting in this pipeline, so endpoint rate-limit policies are not applied. Call UseRouting first, then UseRateLimiter..
+        ///   Looks up a localized string similar to UseRateLimiter is called before UseRouting, so the rate limiter cannot see the selected endpoint and endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are silently ignored.
         /// </summary>
         public static string AG0061MessageFormat {
             get {
