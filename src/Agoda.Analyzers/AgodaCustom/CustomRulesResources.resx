@@ -347,4 +347,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0063Title" xml:space="preserve">
+    <value>File downloads should use a constant content type or a download name</value>
+  </data>
+  <data name="AG0063MessageFormat" xml:space="preserve">
+    <value>This file response uses a content type that is not a compile-time constant and sets no download name, so the browser shows the file inline as whatever type the data says. A file served as HTML, SVG or JavaScript then runs script with this site's cookies and storage (stored cross-site scripting). Use a constant content type such as application/octet-stream, or set a download name so the file is saved as an attachment. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0063.md</value>
+  </data>
+  <data name="AG0063Description" xml:space="preserve">
+    <value>A file response whose content type comes from data (an upstream response, an upload or a request) and that has no download name is served inline with that content type, so the browser can render HTML or script from the application's own origin. Use a constant content type, or set a download name so the file is served as an attachment.</value>
+  </data>
 </root>
