@@ -347,4 +347,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0062Title" xml:space="preserve">
+    <value>Applications that serve HTML should set security response headers</value>
+  </data>
+  <data name="AG0062MessageFormat" xml:space="preserve">
+    <value>This application serves HTML but never sets the {0} response header(s). Without them the browser falls back to its own defaults for how much of the page URL it sends to other sites, whether it guesses a file's content type and runs it as script, and which features such as the camera a page can use. Set the headers in code or in a header middleware, or set ag0062.headers_set_at_ingress = true if the ingress sets them. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0062.md</value>
+  </data>
+  <data name="AG0062Description" xml:space="preserve">
+    <value>An application that serves HTML (MVC views, Razor Pages, a static default document or a file fallback) should set the Referrer-Policy, Permissions-Policy and X-Content-Type-Options response headers. The rule reports once per compilation and is skipped when ag0062.headers_set_at_ingress is true.</value>
+  </data>
 </root>
