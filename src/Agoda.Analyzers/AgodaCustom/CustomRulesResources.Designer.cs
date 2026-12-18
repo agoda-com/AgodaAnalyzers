@@ -733,5 +733,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0054Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to File downloads should use a constant content type or a download name.
+        /// </summary>
+        public static string AG0063Title {
+            get {
+                return ResourceManager.GetString("AG0063Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This file response uses a content type that is not a compile-time constant and sets no download name. The browser may render the content inline from this origin. Use a constant content type or set a download name.
+        /// </summary>
+        public static string AG0063MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0063MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A file response whose content type comes from data (an upstream response, an upload or a request) and that has no download name is served inline with that content type, so the browser can render HTML or script from the application's own origin. Use a constant content type, or set a download name so the file is served as an attachment.
+        /// </summary>
+        public static string AG0063Description {
+            get {
+                return ResourceManager.GetString("AG0063Description", resourceCulture);
+            }
+        }
     }
 }
