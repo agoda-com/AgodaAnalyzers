@@ -744,7 +744,7 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to This CsvWriter does not enable CSV injection protection. Create it with a CsvConfiguration whose InjectionOptions is Escape, Strip or Exception.
+        ///   Looks up a localized string similar to This CsvWriter does not enable CSV injection protection, so a value that starts with =, +, - or @ is written unchanged and runs as a formula when the file is opened in a spreadsheet.
         /// </summary>
         public static string AG0067MessageFormat {
             get {
