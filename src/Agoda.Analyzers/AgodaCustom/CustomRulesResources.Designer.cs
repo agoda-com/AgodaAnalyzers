@@ -735,6 +735,114 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Anonymous endpoints must be explicitly allow-listed.
+        /// </summary>
+        public static string AG0056Title {
+            get {
+                return ResourceManager.GetString("AG0056Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' can be called without signing in, but it is not an allow-listed anonymous endpoint: {1}.
+        /// </summary>
+        public static string AG0056MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0056MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to [AllowAnonymous] on an action, a controller or a base controller skips the authorization requirements of the endpoint. Only read-only endpoints whose route has a segment in the allow-list (option ag0056.anonymous_route_allow_list) should be anonymous..
+        /// </summary>
+        public static string AG0056Description {
+            get {
+                return ResourceManager.GetString("AG0056Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Serve Swagger UI and OpenAPI only behind an environment check
+        /// </summary>
+        public static string AG0059Title {
+            get {
+                return ResourceManager.GetString("AG0059Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' serves the API description in every environment, including Production, so anyone who can reach the service can see every endpoint, and Swagger UI lets them call it.
+        /// </summary>
+        public static string AG0059MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0059MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseSwagger, UseSwaggerUI, MapSwagger and MapOpenApi publish the API surface, and Swagger UI lets anyone call it. Register them only inside an if statement on IsDevelopment(), IsStaging() or IsEnvironment(...) of the host environment, so Production does not serve them.
+        /// </summary>
+        public static string AG0059Description {
+            get {
+                return ResourceManager.GetString("AG0059Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AddSwaggerGen should declare a security definition when bearer authentication is used.
+        /// </summary>
+        public static string AG0060Title {
+            get {
+                return ResourceManager.GetString("AG0060Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AddSwaggerGen declares no security definition, but JWT bearer authentication is registered.
+        /// </summary>
+        public static string AG0060MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0060MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.
+        /// </summary>
+        public static string AG0060Description {
+            get {
+                return ResourceManager.GetString("AG0060Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseRateLimiter must run after UseRouting when endpoint rate-limit policies are used.
+        /// </summary>
+        public static string AG0061Title {
+            get {
+                return ResourceManager.GetString("AG0061Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseRateLimiter is called before UseRouting, so the rate limiter cannot see the selected endpoint and endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are silently ignored.
+        /// </summary>
+        public static string AG0061MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0061MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are only applied when the rate limiter runs after routing, because it needs the selected endpoint. Call UseRouting before UseRateLimiter..
+        /// </summary>
+        public static string AG0061Description {
+            get {
+                return ResourceManager.GetString("AG0061Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Applications that serve HTML should set security response headers.
         /// </summary>
         public static string AG0062Title {
