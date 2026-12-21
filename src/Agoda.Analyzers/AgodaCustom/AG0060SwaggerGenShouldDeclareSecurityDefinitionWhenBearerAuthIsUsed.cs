@@ -461,6 +461,12 @@ namespace Agoda.Analyzers.AgodaCustom
 
             /// <summary>A definition is added, or the options go somewhere the analyzer cannot follow.</summary>
             Quiet,
+
+            /// <summary>A definition was seen. Scanning continues, so a later <c>Clear()</c> can remove it.</summary>
+            Defined,
+
+            /// <summary><c>SecuritySchemes.Clear()</c> removed every definition seen so far.</summary>
+            Cleared,
         }
 
         /// <summary>
@@ -550,6 +556,7 @@ namespace Agoda.Analyzers.AgodaCustom
             private InspectionResult Inspect(IOperation root, IParameterSymbol optionsParameter, int depth)
             {
                 var tracked = new HashSet<ISymbol>(SymbolEqualityComparer.Default) { optionsParameter };
+                var defined = false;
 
                 foreach (var operation in root.DescendantsAndSelf())
                 {
@@ -573,7 +580,8 @@ namespace Agoda.Analyzers.AgodaCustom
                         case ISimpleAssignmentOperation schemeAssignment
                             when IsSecuritySchemesIndexer(schemeAssignment.Target, tracked):
                             // options.SwaggerGeneratorOptions.SecuritySchemes["name"] = scheme is a definition too.
-                            return InspectionResult.Quiet;
+                            defined = true;
+                            break;
 
                         case ISimpleAssignmentOperation dictionaryAssignment
                             when IsTrackedSecuritySchemes(dictionaryAssignment.Target, tracked)
@@ -583,32 +591,44 @@ namespace Agoda.Analyzers.AgodaCustom
                             return InspectionResult.Quiet;
 
                         case IInvocationOperation invocation:
-                            var result = InspectInvocation(invocation, tracked, depth);
-                            if (result == InspectionResult.Quiet)
-                                return result;
+                            switch (InspectInvocation(invocation, tracked, depth))
+                            {
+                                case InspectionResult.Defined:
+                                    defined = true;
+                                    break;
+                                case InspectionResult.Cleared:
+                                    defined = false;
+                                    break;
+                                case InspectionResult.Quiet:
+                                    return InspectionResult.Quiet;
+                            }
+
                             break;
                     }
                 }
 
-                return InspectionResult.NoDefinition;
+                return defined ? InspectionResult.Quiet : InspectionResult.NoDefinition;
             }
 
             private InspectionResult InspectInvocation(IInvocationOperation invocation, HashSet<ISymbol> tracked, int depth)
             {
                 var method = invocation.TargetMethod.ReducedFrom ?? invocation.TargetMethod;
 
-                // options.SwaggerGeneratorOptions.SecuritySchemes.Add("name", scheme). Reads such as Count or Clear() do not count.
-                if (IsDictionaryAddition(method)
-                    && IsTrackedSecuritySchemes(invocation.Instance ?? invocation.Arguments.FirstOrDefault(a => a.Parameter != null && a.Parameter.Ordinal == 0)?.Value, tracked))
+                // options.SwaggerGeneratorOptions.SecuritySchemes.Add("name", scheme). A later Clear() removes it again.
+                var schemes = invocation.Instance ?? invocation.Arguments.FirstOrDefault(a => a.Parameter != null && a.Parameter.Ordinal == 0)?.Value;
+                if (IsTrackedSecuritySchemes(schemes, tracked))
                 {
-                    return InspectionResult.Quiet;
+                    if (IsDictionaryAddition(method))
+                        return InspectionResult.Defined;
+                    if (IsDictionaryClear(method))
+                        return InspectionResult.Cleared;
                 }
 
                 if (IsAddSecurityDefinition(method))
                 {
                     var receiver = invocation.Arguments.FirstOrDefault(a => a.Parameter != null && a.Parameter.Ordinal == 0);
                     return receiver != null && IsTracked(receiver.Value, tracked)
-                        ? InspectionResult.Quiet
+                        ? InspectionResult.Defined
                         : InspectionResult.NoDefinition;
                 }
 
@@ -647,16 +667,24 @@ namespace Agoda.Analyzers.AgodaCustom
 
             // Add and TryAdd of the BCL dictionary types and CollectionExtensions.TryAdd. A method of the same name
             // declared in the analysed source or in another library does not count.
+            private static bool IsDictionaryClear(IMethodSymbol method) =>
+                method.Name == "Clear"
+                && method.Parameters.Length == 0
+                && IsDictionaryType(method.ContainingType);
+
             private static bool IsDictionaryAddition(IMethodSymbol method)
             {
                 var type = method.ContainingType;
                 return (method.Name == "Add" || method.Name == "TryAdd")
-                    && type != null
-                    && Array.IndexOf(CollectionTypeNames, type.Name) >= 0
-                    && type.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic"
+                    && IsDictionaryType(type)
                     && method.ContainingAssembly != null
                     && Array.IndexOf(CoreLibraryNames, method.ContainingAssembly.Name) >= 0;
             }
+
+            private static bool IsDictionaryType(INamedTypeSymbol type) =>
+                type != null
+                && Array.IndexOf(CollectionTypeNames, type.Name) >= 0
+                && type.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic";
 
             // new Dictionary<,>(), (comparer), (capacity) and (capacity, comparer) without entries, matched by the bound constructor.
             // Copy constructors and any other value cannot be judged and keep the rule quiet.

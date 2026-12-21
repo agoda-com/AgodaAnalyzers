@@ -229,6 +229,14 @@ namespace Agoda.Analyzers.Test.AgodaCustom
             await Verify(Fixture(BearerRegistration + "\n        services.AddSwaggerGen(c => { c.SwaggerGeneratorOptions.SecuritySchemes.Clear(); }); // flagged"));
 
         [Test]
+        public async Task AG0060_SecurityDefinitionThenClear_Flagged() =>
+            await Verify(Fixture(BearerRegistration + "\n        services.AddSwaggerGen(c => { c.AddSecurityDefinition(\"Bearer\", new OpenApiSecurityScheme()); c.SwaggerGeneratorOptions.SecuritySchemes.Clear(); }); // flagged"));
+
+        [Test]
+        public async Task AG0060_ClearThenSecurityDefinition_NotFlagged() =>
+            await Verify(Fixture(BearerRegistration + "\n        services.AddSwaggerGen(c => { c.SwaggerGeneratorOptions.SecuritySchemes.Clear(); c.AddSecurityDefinition(\"Bearer\", new OpenApiSecurityScheme()); });"));
+
+        [Test]
         public async Task AG0060_SecuritySchemesOfUnrelatedOptions_Flagged() =>
             await Verify(Fixture(BearerRegistration + @"
         services.AddSwaggerGen(c => // flagged
