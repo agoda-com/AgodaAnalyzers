@@ -347,6 +347,69 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0056Title" xml:space="preserve">
+    <value>Anonymous endpoints must be explicitly allow-listed</value>
+  </data>
+  <data name="AG0056MessageFormat" xml:space="preserve">
+    <value>'{0}' can be called without signing in, but it is not an allow-listed anonymous endpoint: {1}. Anyone who can reach the service can call an endpoint that skips authorization, so only read-only endpoints such as health checks should be anonymous. Remove [AllowAnonymous], or serve the action from a read-only route with a segment in ag0056.anonymous_route_allow_list. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0056.md</value>
+  </data>
+  <data name="AG0056Description" xml:space="preserve">
+    <value>[AllowAnonymous] on an action, a controller or a base controller skips the authorization requirements of the endpoint. Only read-only endpoints whose route has a segment in the allow-list (option ag0056.anonymous_route_allow_list) should be anonymous.</value>
+  </data>
+  <data name="AG0057Title" xml:space="preserve">
+    <value>Do not log secrets or whole request data</value>
+  </data>
+  <data name="AG0057MessageFormat" xml:space="preserve">
+    <value>This call passes {0} to {1}, which can write a secret or whole request data to logs and telemetry. Logs are stored in plain text and read by many people and systems, so credentials and personal data in them can leak. Log only the identifiers, counts and flags that explain the event, or pass a non-sensitive projection of the value. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0057.md</value>
+  </data>
+  <data name="AG0057Description" xml:space="preserve">
+    <value>Arguments of logger calls, trace tags and telemetry property dictionaries are stored in plain text and read by many people and systems. A value named like a secret (token, password, apiKey, connectionString, cookie, authorization), a whole request or DTO object, or a whole Headers, Cookies or QueryString collection puts credentials and personal data there. Log the identifiers, counts and flags that explain the event, or pass the value through a configured safe projection method.</value>
+  </data>
+  <data name="AG0059Title" xml:space="preserve">
+    <value>Serve Swagger UI and OpenAPI only behind an environment check</value>
+  </data>
+  <data name="AG0059MessageFormat" xml:space="preserve">
+    <value>'{0}' serves the API description in every environment, including Production, so anyone who can reach the service can see every endpoint, and Swagger UI lets them call it. Register it only inside an environment check such as env.IsDevelopment(), or set ag0059.allow_public_swagger = true if the API is meant to be public. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0059.md</value>
+  </data>
+  <data name="AG0059Description" xml:space="preserve">
+    <value>UseSwagger, UseSwaggerUI, MapSwagger and MapOpenApi publish the API surface, and Swagger UI lets anyone call it. Register them only inside an if statement on IsDevelopment(), IsStaging() or IsEnvironment(...) of the host environment, so Production does not serve them.</value>
+  </data>
+  <data name="AG0060Title" xml:space="preserve">
+    <value>AddSwaggerGen should declare a security definition when bearer authentication is used</value>
+  </data>
+  <data name="AG0060MessageFormat" xml:space="preserve">
+    <value>AddSwaggerGen declares no security definition, but JWT bearer authentication is registered. Without one, the OpenAPI document does not say how the API is authenticated, so Swagger UI cannot send the bearer token and generated clients cannot discover the scheme. Call AddSecurityDefinition in the AddSwaggerGen options. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0060.md</value>
+  </data>
+  <data name="AG0060Description" xml:space="preserve">
+    <value>When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.</value>
+  </data>
+  <data name="AG0061Title" xml:space="preserve">
+    <value>UseRateLimiter must run after UseRouting when endpoint rate-limit policies are used</value>
+  </data>
+  <data name="AG0061MessageFormat" xml:space="preserve">
+    <value>UseRateLimiter is called before UseRouting, so the rate limiter cannot see the selected endpoint and endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are silently ignored. Those endpoints are not rate limited at all, which leaves them open to brute-force attacks and request flooding. Call UseRouting first, then UseRateLimiter. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0061.md</value>
+  </data>
+  <data name="AG0061Description" xml:space="preserve">
+    <value>Endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are only applied when the rate limiter runs after routing, because it needs the selected endpoint. Call UseRouting before UseRateLimiter.</value>
+  </data>
+  <data name="AG0062Title" xml:space="preserve">
+    <value>Applications that serve HTML should set security response headers</value>
+  </data>
+  <data name="AG0062MessageFormat" xml:space="preserve">
+    <value>This application serves HTML but never sets the {0} response header(s). Without them the browser falls back to its own defaults for how much of the page URL it sends to other sites, whether it guesses a file's content type and runs it as script, and which features such as the camera a page can use. Set the headers in code or in a header middleware, or set ag0062.headers_set_at_ingress = true if the ingress sets them. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0062.md</value>
+  </data>
+  <data name="AG0062Description" xml:space="preserve">
+    <value>An application that serves HTML (MVC views, Razor Pages, a static default document or a file fallback) should set the Referrer-Policy, Permissions-Policy and X-Content-Type-Options response headers. The rule reports once per compilation and is skipped when ag0062.headers_set_at_ingress is true.</value>
+  </data>
+  <data name="AG0063Title" xml:space="preserve">
+    <value>File downloads should use a constant content type or a download name</value>
+  </data>
+  <data name="AG0063MessageFormat" xml:space="preserve">
+    <value>This file response uses a content type that is not a compile-time constant and sets no download name, so the browser shows the file inline as whatever type the data says. A file served as HTML, SVG or JavaScript then runs script with this site's cookies and storage (stored cross-site scripting). Use a constant content type such as application/octet-stream, or set a download name so the file is saved as an attachment. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0063.md</value>
+  </data>
+  <data name="AG0063Description" xml:space="preserve">
+    <value>A file response whose content type comes from data (an upstream response, an upload or a request) and that has no download name is served inline with that content type, so the browser can render HTML or script from the application's own origin. Use a constant content type, or set a download name so the file is served as an attachment.</value>
+  </data>
   <data name="AG0064Title" xml:space="preserve">
     <value>Request collections and date ranges should have a maximum</value>
   </data>
