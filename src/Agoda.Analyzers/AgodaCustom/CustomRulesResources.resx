@@ -374,4 +374,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0060Description" xml:space="preserve">
     <value>When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.</value>
   </data>
+  <data name="AG0061Title" xml:space="preserve">
+    <value>UseRateLimiter must run after UseRouting when endpoint rate-limit policies are used</value>
+  </data>
+  <data name="AG0061MessageFormat" xml:space="preserve">
+    <value>UseRateLimiter is called before UseRouting, so the rate limiter cannot see the selected endpoint and endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are silently ignored. Those endpoints are not rate limited at all, which leaves them open to brute-force attacks and request flooding. Call UseRouting first, then UseRateLimiter. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0061.md</value>
+  </data>
+  <data name="AG0061Description" xml:space="preserve">
+    <value>Endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are only applied when the rate limiter runs after routing, because it needs the selected endpoint. Call UseRouting before UseRateLimiter.</value>
+  </data>
 </root>
