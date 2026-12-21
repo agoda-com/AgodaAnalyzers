@@ -410,4 +410,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0063Description" xml:space="preserve">
     <value>A file response whose content type comes from data (an upstream response, an upload or a request) and that has no download name is served inline with that content type, so the browser can render HTML or script from the application's own origin. Use a constant content type, or set a download name so the file is served as an attachment.</value>
   </data>
+  <data name="AG0064Title" xml:space="preserve">
+    <value>Request collections and date ranges should have a maximum</value>
+  </data>
+  <data name="AG0064MessageFormat" xml:space="preserve">
+    <value>Request member '{0}' of '{1}' has no maximum {2}, so a single request can make the service do an unbounded amount of work and slow it down or take it down for everyone. Set an upper bound with a validation attribute (for example [MaxLength] on a collection) or a validator rule. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0064.md</value>
+  </data>
+  <data name="AG0064Description" xml:space="preserve">
+    <value>A collection or a start/end date pair that a client sends without an upper bound lets one request cause an unbounded amount of work. Bound the collection with [MaxLength] or [Length], or with a validator rule, and bound the date span with a span attribute or a validator rule.</value>
+  </data>
 </root>
