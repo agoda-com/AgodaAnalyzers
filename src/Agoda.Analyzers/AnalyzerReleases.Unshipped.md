@@ -42,6 +42,7 @@ AG0061 | Agoda.CSharp.SecurityRules | Warning | AG0061UseRateLimiterAfterUseRout
 AG0062 | Agoda.CSharp.SecurityRules | Warning | AG0062HtmlAppsShouldSetSecurityHeaders, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0062.md)
 AG0063 | Agoda.CSharp.SecurityRules | Warning | AG0063FileDownloadsShouldUseConstantContentTypeOrDownloadName, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0063.md)
 AG0064 | Agoda.CSharp.SecurityRules | Warning | AG0064RequestCollectionsAndDateRangesShouldBeBounded, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0064.md)
+AG0065 | Agoda.CSharp.SecurityRules | Warning | AG0065SpoofableRequestSignalsShouldNotDriveSecurityDecisions, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0065.md)
 SA1106 | StyleCop.CSharp.ReadabilityRules | Warning | SA1106CodeMustNotContainEmptyStatements
 SA1107 | StyleCop.CSharp.ReadabilityRules | Warning | SA1107CodeMustNotContainMultipleStatementsOnOneLine
 SA1123 | StyleCop.CSharp.ReadabilityRules | Warning | SA1123DoNotPlaceRegionsWithinElements
