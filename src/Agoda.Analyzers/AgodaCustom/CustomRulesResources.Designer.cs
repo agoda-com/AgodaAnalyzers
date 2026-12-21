@@ -735,6 +735,249 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Anonymous endpoints must be explicitly allow-listed.
+        /// </summary>
+        public static string AG0056Title {
+            get {
+                return ResourceManager.GetString("AG0056Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' can be called without signing in, but it is not an allow-listed anonymous endpoint: {1}.
+        /// </summary>
+        public static string AG0056MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0056MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to [AllowAnonymous] on an action, a controller or a base controller skips the authorization requirements of the endpoint. Only read-only endpoints whose route has a segment in the allow-list (option ag0056.anonymous_route_allow_list) should be anonymous..
+        /// </summary>
+        public static string AG0056Description {
+            get {
+                return ResourceManager.GetString("AG0056Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Do not log secrets or whole request data.
+        /// </summary>
+        public static string AG0057Title {
+            get {
+                return ResourceManager.GetString("AG0057Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This call passes {0} to {1}, which can write a secret or whole request data to logs and telemetry.
+        /// </summary>
+        public static string AG0057MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0057MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Arguments of logger calls, trace tags and telemetry property dictionaries are stored in plain text.
+        /// </summary>
+        public static string AG0057Description {
+            get {
+                return ResourceManager.GetString("AG0057Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Serve Swagger UI and OpenAPI only behind an environment check
+        /// </summary>
+        public static string AG0059Title {
+            get {
+                return ResourceManager.GetString("AG0059Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' serves the API description in every environment, including Production, so anyone who can reach the service can see every endpoint, and Swagger UI lets them call it.
+        /// </summary>
+        public static string AG0059MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0059MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseSwagger, UseSwaggerUI, MapSwagger and MapOpenApi publish the API surface, and Swagger UI lets anyone call it. Register them only inside an if statement on IsDevelopment(), IsStaging() or IsEnvironment(...) of the host environment, so Production does not serve them.
+        /// </summary>
+        public static string AG0059Description {
+            get {
+                return ResourceManager.GetString("AG0059Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AddSwaggerGen should declare a security definition when bearer authentication is used.
+        /// </summary>
+        public static string AG0060Title {
+            get {
+                return ResourceManager.GetString("AG0060Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AddSwaggerGen declares no security definition, but JWT bearer authentication is registered.
+        /// </summary>
+        public static string AG0060MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0060MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.
+        /// </summary>
+        public static string AG0060Description {
+            get {
+                return ResourceManager.GetString("AG0060Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseRateLimiter must run after UseRouting when endpoint rate-limit policies are used.
+        /// </summary>
+        public static string AG0061Title {
+            get {
+                return ResourceManager.GetString("AG0061Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UseRateLimiter is called before UseRouting, so the rate limiter cannot see the selected endpoint and endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are silently ignored.
+        /// </summary>
+        public static string AG0061MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0061MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Endpoint rate-limit policies (RequireRateLimiting, [EnableRateLimiting]) are only applied when the rate limiter runs after routing, because it needs the selected endpoint. Call UseRouting before UseRateLimiter..
+        /// </summary>
+        public static string AG0061Description {
+            get {
+                return ResourceManager.GetString("AG0061Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applications that serve HTML should set security response headers.
+        /// </summary>
+        public static string AG0062Title {
+            get {
+                return ResourceManager.GetString("AG0062Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This application serves HTML but never sets the {0} response header(s).
+        /// </summary>
+        public static string AG0062MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0062MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to An application that serves HTML (MVC views, Razor Pages, a static default document or a file fallback) should set the Referrer-Policy, Permissions-Policy and X-Content-Type-Options response headers.
+        /// </summary>
+        public static string AG0062Description {
+            get {
+                return ResourceManager.GetString("AG0062Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to File downloads should use a constant content type or a download name.
+        /// </summary>
+        public static string AG0063Title {
+            get {
+                return ResourceManager.GetString("AG0063Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This file response uses a content type that is not a compile-time constant and sets no download name, so the browser shows the file inline as whatever type the data says.
+        /// </summary>
+        public static string AG0063MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0063MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A file response whose content type comes from data (an upstream response, an upload or a request) and that has no download name is served inline with that content type, so the browser can render HTML or script from the application's own origin. Use a constant content type, or set a download name so the file is served as an attachment.
+        /// </summary>
+        public static string AG0063Description {
+            get {
+                return ResourceManager.GetString("AG0063Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Request collections and date ranges should have a maximum.
+        /// </summary>
+        public static string AG0064Title {
+            get {
+                return ResourceManager.GetString("AG0064Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Request member '{0}' of '{1}' has no maximum {2}, so a single request can make the service do an unbounded amount of work and slow it down or take it down for everyone.
+        /// </summary>
+        public static string AG0064MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0064MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A collection or a start/end date pair that a client sends without an upper bound lets one request cause an unbounded amount of work.
+        /// </summary>
+        public static string AG0064Description {
+            get {
+                return ResourceManager.GetString("AG0064Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Spoofable request signals should not drive security decisions.
+        /// </summary>
+        public static string AG0065Title {
+            get {
+                return ResourceManager.GetString("AG0065Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The request signal '{0}' can be set by the client or a proxy, so using it to decide authorization, MFA or CAPTCHA lets a caller pretend to be an internal or trusted user.
+        /// </summary>
+        public static string AG0065MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0065MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to X-Forwarded-For, X-Forwarded-Host, X-Real-IP, the Host header, User-Agent and the Sec-CH-* client hints are controlled by the caller.
+        /// </summary>
+        public static string AG0065Description {
+            get {
+                return ResourceManager.GetString("AG0065Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Compare secrets and MACs in constant time.
         /// </summary>
         public static string AG0066Title {
