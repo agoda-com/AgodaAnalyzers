@@ -347,6 +347,33 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0054Description" xml:space="preserve">
     <value>SpecFlow step definition classes decorated with [Binding] should not be split across multiple files using partial classes. Splitting step definitions across files can cause intermittent binding resolution failures at runtime.</value>
   </data>
+  <data name="AG0056Title" xml:space="preserve">
+    <value>Anonymous endpoints must be explicitly allow-listed</value>
+  </data>
+  <data name="AG0056MessageFormat" xml:space="preserve">
+    <value>'{0}' can be called without signing in, but it is not an allow-listed anonymous endpoint: {1}. Anyone who can reach the service can call an endpoint that skips authorization, so only read-only endpoints such as health checks should be anonymous. Remove [AllowAnonymous], or serve the action from a read-only route with a segment in ag0056.anonymous_route_allow_list. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0056.md</value>
+  </data>
+  <data name="AG0056Description" xml:space="preserve">
+    <value>[AllowAnonymous] on an action, a controller or a base controller skips the authorization requirements of the endpoint. Only read-only endpoints whose route has a segment in the allow-list (option ag0056.anonymous_route_allow_list) should be anonymous.</value>
+  </data>
+  <data name="AG0059Title" xml:space="preserve">
+    <value>Serve Swagger UI and OpenAPI only behind an environment check</value>
+  </data>
+  <data name="AG0059MessageFormat" xml:space="preserve">
+    <value>'{0}' serves the API description in every environment, including Production, so anyone who can reach the service can see every endpoint, and Swagger UI lets them call it. Register it only inside an environment check such as env.IsDevelopment(), or set ag0059.allow_public_swagger = true if the API is meant to be public. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0059.md</value>
+  </data>
+  <data name="AG0059Description" xml:space="preserve">
+    <value>UseSwagger, UseSwaggerUI, MapSwagger and MapOpenApi publish the API surface, and Swagger UI lets anyone call it. Register them only inside an if statement on IsDevelopment(), IsStaging() or IsEnvironment(...) of the host environment, so Production does not serve them.</value>
+  </data>
+  <data name="AG0060Title" xml:space="preserve">
+    <value>AddSwaggerGen should declare a security definition when bearer authentication is used</value>
+  </data>
+  <data name="AG0060MessageFormat" xml:space="preserve">
+    <value>AddSwaggerGen declares no security definition, but JWT bearer authentication is registered. Without one, the OpenAPI document does not say how the API is authenticated, so Swagger UI cannot send the bearer token and generated clients cannot discover the scheme. Call AddSecurityDefinition in the AddSwaggerGen options. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0060.md</value>
+  </data>
+  <data name="AG0060Description" xml:space="preserve">
+    <value>When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.</value>
+  </data>
   <data name="AG0061Title" xml:space="preserve">
     <value>UseRateLimiter must run after UseRouting when endpoint rate-limit policies are used</value>
   </data>
