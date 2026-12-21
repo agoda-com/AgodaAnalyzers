@@ -705,6 +705,7 @@ namespace Agoda.Analyzers.AgodaCustom
             {
                 var sites = new List<IOperation> { read };
                 var locals = new HashSet<ILocalSymbol>(SymbolEqualityComparer.Default);
+                var storeEnd = read.Syntax.Span.End;
 
                 if (read is IInvocationOperation invocation)
                 {
@@ -740,10 +741,16 @@ namespace Agoda.Analyzers.AgodaCustom
                     }
 
                     if (parent is IVariableInitializerOperation && parent.Parent is IVariableDeclaratorOperation declarator)
+                    {
                         locals.Add(declarator.Symbol);
+                        storeEnd = Math.Max(storeEnd, declarator.Syntax.Span.End);
+                    }
                     else if (parent is ISimpleAssignmentOperation assignment && assignment.Value == current
                              && assignment.Target is ILocalReferenceOperation target)
+                    {
                         locals.Add(target.Local);
+                        storeEnd = Math.Max(storeEnd, assignment.Syntax.Span.End);
+                    }
 
                     break;
                 }
@@ -757,10 +764,14 @@ namespace Agoda.Analyzers.AgodaCustom
 
                     var references = root.Descendants().OfType<ILocalReferenceOperation>().Where(reference => locals.Contains(reference.Local)).ToList();
                     var cutoff = GetReassignmentCutoff(read, references);
+                    // Uses before this assignment still hold the previous value. A later audit of the header must not
+                    // be tied to an authorization decision that ran while the local was trusted.
+                    var storedAt = storeEnd;
                     sites.AddRange(references.Where(reference =>
                         !reference.IsDeclaration
                         && !IsAssignmentTarget(reference)
                         && !IsOutArgument(reference)
+                        && reference.Syntax.SpanStart >= storedAt
                         && reference.Syntax.SpanStart < cutoff));
                 }
 

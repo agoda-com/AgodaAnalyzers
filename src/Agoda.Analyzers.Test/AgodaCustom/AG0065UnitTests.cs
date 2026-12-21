@@ -1371,6 +1371,60 @@ namespace Agoda.Analyzers.Test.AgodaCustom
         }
 
         [Test]
+        public async Task AG0065_DecisionBeforeHeaderStoredInSameLocal_NotFlagged()
+        {
+            var flagged = await FlaggedAsync(Usings + """
+                class Audit { public string Agent; }
+
+                class FlowFilter : IAuthorizationFilter
+                {
+                    private readonly Audit audit = new Audit();
+
+                    public void OnAuthorization(AuthorizationFilterContext context)
+                    {
+                        var agent = "trusted-client";
+                        if (agent == "bot")
+                        {
+                            context.Result = new ForbidResult();
+                            return;
+                        }
+
+                        agent = context.HttpContext.Request.Headers["User-Agent"];
+                        audit.Agent = agent;
+                    }
+                }
+                """);
+
+            flagged.ShouldBeEmpty();
+        }
+
+        [Test]
+        public async Task AG0065_DecisionAfterHeaderReplacesTrustedLocal_Flagged()
+        {
+            var flagged = await FlaggedAsync(Usings + """
+                class FlowFilter : IAuthorizationFilter
+                {
+                    public void OnAuthorization(AuthorizationFilterContext context)
+                    {
+                        var agent = "trusted-client";
+                        if (agent == "bot")
+                        {
+                            return;
+                        }
+
+                        agent = context.HttpContext.Request.Headers["User-Agent"];
+                        if (agent.ToString().Contains("Bot"))
+                        {
+                            context.Result = new ForbidResult();
+                        }
+                    }
+                }
+                """);
+
+            flagged.ShouldBe(new[] { "context.HttpContext.Request.Headers[\"User-Agent\"]" });
+        }
+
+        [Test]
         public async Task AG0065_ComparisonLocalReassignedBeforeIf_NotFlagged()
         {
             var flagged = await FlaggedAsync(Usings + """
