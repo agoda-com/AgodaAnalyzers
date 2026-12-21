@@ -841,5 +841,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0061Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applications that serve HTML should set security response headers.
+        /// </summary>
+        public static string AG0062Title {
+            get {
+                return ResourceManager.GetString("AG0062Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This application serves HTML but never sets the {0} response header(s).
+        /// </summary>
+        public static string AG0062MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0062MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to An application that serves HTML (MVC views, Razor Pages, a static default document or a file fallback) should set the Referrer-Policy, Permissions-Policy and X-Content-Type-Options response headers.
+        /// </summary>
+        public static string AG0062Description {
+            get {
+                return ResourceManager.GetString("AG0062Description", resourceCulture);
+            }
+        }
     }
 }
