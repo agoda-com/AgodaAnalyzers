@@ -616,6 +616,15 @@ _logger.LogInformation(""a"", Request.Headers.Where(h => h.Key.StartsWith(""X-""
     }
 
     [Test]
+    public async Task AG0057_AllowListOfASensitiveKey_Flagged()
+    {
+        await AssertFlaggedAsync(@"
+_logger.LogInformation(""a"", Request.Headers.Where(h => h.Key == ""Authorization"").Select(h => h.Value.ToString()));
+_logger.LogInformation(""a"", Request.Headers.Where(h => h.Key == ""Accept"" || h.Key == ""Authorization"").Select(h => h.Value));",
+            "the value stored under the key 'Authorization'", "the value stored under the key 'Authorization'");
+    }
+
+    [Test]
     public async Task AG0057_AllowListFilters_NotFlagged()
     {
         await AssertNotFlaggedAsync(@"

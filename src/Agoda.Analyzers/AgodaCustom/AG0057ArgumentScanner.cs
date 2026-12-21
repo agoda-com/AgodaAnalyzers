@@ -289,8 +289,13 @@ namespace Agoda.Analyzers.AgodaCustom
                     return null;
 
                 var definition = (method.ReducedFrom ?? method).OriginalDefinition;
-                if (IsEnumerableMethod(definition, "Where") && FiltersByKey(invocation))
-                    return null;
+                if (IsEnumerableMethod(definition, "Where"))
+                {
+                    if (TrySensitiveAllowListedKey(invocation, out var sensitiveKey))
+                        return new AG0057Finding(invocation, $"the value stored under the key '{sensitiveKey}'");
+                    if (FiltersByKey(invocation))
+                        return null;
+                }
                 if (IsEnumerableMethod(definition, "Select") && (ProjectsKeysOnly(invocation) || ProjectsExemptResult(invocation)))
                     return null;
 
@@ -392,6 +397,58 @@ namespace Agoda.Analyzers.AgodaCustom
         // Only an allow-list makes a header collection safe: Where(h => h.Key == "Accept"), a || of such comparisons, or
         // Where(h => allowed.Contains(h.Key)). A block-list (!=, !Contains, StartsWith) or a filter on the value keeps
         // the entries that matter, so it does not count.
+        // Where(h => h.Key == "Authorization") is an allow-list shape, but the key is sensitive, so the projection
+        // that follows can still log the header value.
+        private bool TrySensitiveAllowListedKey(InvocationExpressionSyntax invocation, out string key)
+        {
+            key = null;
+            if (!TryGetLambda(invocation, out var parameter, out var body) || !(body is ExpressionSyntax expression))
+                return false;
+
+            return TrySensitiveKey(expression, parameter, out key);
+        }
+
+        private bool TrySensitiveKey(ExpressionSyntax expression, string parameter, out string key)
+        {
+            key = null;
+            switch (expression)
+            {
+                case ParenthesizedExpressionSyntax parenthesized:
+                    return TrySensitiveKey(parenthesized.Expression, parameter, out key);
+                case BinaryExpressionSyntax logicalOr when logicalOr.IsKind(SyntaxKind.LogicalOrExpression):
+                    string left;
+                    string right;
+                    if (TrySensitiveKey(logicalOr.Left, parameter, out left))
+                    {
+                        key = left;
+                        return true;
+                    }
+
+                    if (TrySensitiveKey(logicalOr.Right, parameter, out right))
+                    {
+                        key = right;
+                        return true;
+                    }
+
+                    return false;
+                case BinaryExpressionSyntax equals when equals.IsKind(SyntaxKind.EqualsExpression):
+                    var constant = IsKeyOf(equals.Left, parameter) ? equals.Right
+                        : IsKeyOf(equals.Right, parameter) ? equals.Left
+                        : null;
+                    if (constant == null)
+                        return false;
+
+                    var value = model.GetConstantValue(constant, cancellationToken);
+                    if (!value.HasValue || !(value.Value is string text) || !AG0057SensitiveNames.IsSensitive(text, sensitiveParts))
+                        return false;
+
+                    key = text;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private bool FiltersByKey(InvocationExpressionSyntax invocation)
         {
             if (!TryGetLambda(invocation, out var parameter, out var body))
