@@ -109,7 +109,7 @@ public class StatusController : ControllerBase
 }}");
 
         diagnostics.Select(Subject).ShouldBe(new[] { "StatusController.Probe" });
-        diagnostics.Single().GetMessage().ShouldContain("mutating verbs are never allow-listed");
+        diagnostics.Single().GetMessage().ShouldContain("only GET, HEAD and OPTIONS can be allow-listed");
     }
 
     // The brief asked for a Minimal API test; Minimal API endpoints are out of scope (controllers only), so this test
@@ -370,6 +370,20 @@ public class StatusController : ControllerBase
 
         diagnostics.Select(Subject).ShouldBe(new[] { "StatusController.Probe" });
         diagnostics.Single().GetMessage().ShouldContain("accepts POST");
+    }
+
+    [Test]
+    public async Task AG0056_AcceptVerbsWithWebDavWrite_FlaggedEvenOnAllowListedRoute()
+    {
+        var diagnostics = await Analyze(@"
+public class StatusController : ControllerBase
+{
+    [AcceptVerbs(""PROPPATCH"", Route = ""health""), AllowAnonymous] public string Probe() => ""ok"";
+}");
+
+        diagnostics.Select(Subject).ShouldBe(new[] { "StatusController.Probe" });
+        diagnostics.Single().GetMessage().ShouldContain("accepts PROPPATCH");
+        diagnostics.Single().GetMessage().ShouldContain("only GET, HEAD and OPTIONS can be allow-listed");
     }
 
     // ------------------------------------------------------------------------------------------ selectors and segments

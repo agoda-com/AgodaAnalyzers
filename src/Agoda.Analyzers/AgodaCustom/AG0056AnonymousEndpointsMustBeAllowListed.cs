@@ -14,7 +14,7 @@ namespace Agoda.Analyzers.AgodaCustom
     /// <summary>
     /// Flags MVC controller actions that allow anonymous access (<c>[AllowAnonymous]</c> on the action, on the controller or
     /// on a base controller) unless every route of the action has a segment from the configured allow-list and the action
-    /// does not accept a mutating verb. Controllers only: Minimal API endpoints and SignalR hubs are out of scope.
+    /// accepts only GET, HEAD and OPTIONS. Controllers only: Minimal API endpoints and SignalR hubs are out of scope.
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public class AG0056AnonymousEndpointsMustBeAllowListed : DiagnosticAnalyzer
@@ -49,7 +49,12 @@ namespace Agoda.Analyzers.AgodaCustom
         private static readonly ImmutableDictionary<string, string> Props = ImmutableDictionary<string, string>.Empty
             .Add(AnalyzerConstants.KEY_TECH_DEBT_IN_MINUTES, "30");
 
-        private static readonly string[] MutatingVerbs = { "POST", "PUT", "PATCH", "DELETE" };
+        // Allow-listed anonymous routes may only answer the read-only verbs. Any other verb, including WebDAV
+        // methods such as PROPPATCH, is a write the allow-list must not cover.
+        private static readonly HashSet<string> ReadOnlyVerbs = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "GET", "HEAD", "OPTIONS",
+        };
 
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
             ImmutableArray.Create(Descriptor);
@@ -125,9 +130,9 @@ namespace Agoda.Analyzers.AgodaCustom
             if (verbSets.Count == 0 || verbSets.Any(verbs => verbs.Count == 0))
                 return "it has a route with no HTTP method constraint, so it also accepts POST, PUT, PATCH and DELETE";
 
-            var mutating = verbSets.SelectMany(verbs => verbs).FirstOrDefault(verb => MutatingVerbs.Contains(verb));
-            if (mutating != null)
-                return $"it accepts {mutating}, and mutating verbs are never allow-listed";
+            var disallowed = verbSets.SelectMany(verbs => verbs).FirstOrDefault(verb => !ReadOnlyVerbs.Contains(verb));
+            if (disallowed != null)
+                return $"it accepts {disallowed}, and only GET, HEAD and OPTIONS can be allow-listed";
 
             var templates = GetTemplates(action, controller, routeAttributes, selectors);
             if (templates.IsEmpty)
