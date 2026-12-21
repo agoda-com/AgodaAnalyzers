@@ -987,9 +987,13 @@ namespace Agoda.Analyzers.AgodaCustom
             private bool IsFluentValidation(IMethodSymbol method) =>
                 SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, _fluentValidation);
 
-            // Rules written inside When, Unless, Otherwise or RuleSet blocks run only under a condition.
+            // Rules written inside When, Unless, Otherwise or RuleSet blocks, or inside a C# if or switch in the
+            // validator, run only under a condition. An if inside a rule's own lambda is not an ancestor of the rule.
             private bool IsInsideCondition(InvocationExpressionSyntax root, SemanticModel model, CancellationToken ct)
             {
+                if (root.Ancestors().Any(ancestor => ancestor is IfStatementSyntax || ancestor is SwitchStatementSyntax))
+                    return true;
+
                 foreach (var ancestor in root.Ancestors().OfType<LambdaExpressionSyntax>())
                 {
                     if (ancestor.Parent is ArgumentSyntax argument

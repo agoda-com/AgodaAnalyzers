@@ -786,6 +786,8 @@ namespace Agoda.Analyzers.Test.AgodaCustom
         [TestCase("RuleFor(x => x.Other).Must(list => list.Count <= 200);")]
         [TestCase("RuleFor(x => x.RoomIds).Must(list => list.Count <= 200).When(x => x.Flag);")]
         [TestCase("When(x => x.Flag, () => { RuleFor(x => x.RoomIds).Must(list => list.Count <= 200); });")]
+        [TestCase("if (_max > 0) { RuleFor(x => x.RoomIds).Must(list => list.Count <= 200); }")]
+        [TestCase("if (_max > 0) { } else { RuleFor(x => x.RoomIds).Must(list => list.Count <= 200); }")]
         public async Task AG0064_ValidatorWithoutACeilingOnTheTotalCount_Flagged(string rule)
         {
             (await FlaggedAsync(BulkWith(rule))).ShouldContain("BulkRequest.RoomIds");
