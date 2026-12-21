@@ -47,6 +47,7 @@ internal static class AG0062Stubs
         {
             public readonly struct StringValues
             {
+                public static StringValues Empty => default;
                 public static implicit operator StringValues(string value) => default;
                 public static implicit operator StringValues(string[] values) => default;
             }

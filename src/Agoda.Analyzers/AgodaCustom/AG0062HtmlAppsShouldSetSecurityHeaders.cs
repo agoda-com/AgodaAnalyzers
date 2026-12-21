@@ -181,16 +181,65 @@ namespace Agoda.Analyzers.AgodaCustom
             if (property.Property.IsIndexer)
             {
                 // The indexer has a single bound parameter: the header name. It must be the framework indexer.
-                if (property.Arguments.Length == 1 && IsFrameworkHeaderContainer(property.Property.ContainingType, state))
+                if (property.Arguments.Length == 1
+                    && IsFrameworkHeaderContainer(property.Property.ContainingType, state)
+                    && !RemovesHeader(assignment.Value))
                     state.AddHeader(HeaderFlag(property.Arguments[0].Value));
                 return;
             }
 
             // The only typed IHeaderDictionary property of the three: Response.Headers.XContentTypeOptions = "nosniff".
             if (property.Property.Name == "XContentTypeOptions"
-                && AG0062HostingSymbols.IsFrameworkType(property.Property.ContainingType, AG0062HostingSymbols.HttpNamespace, "IHeaderDictionary"))
+                && AG0062HostingSymbols.IsFrameworkType(property.Property.ContainingType, AG0062HostingSymbols.HttpNamespace, "IHeaderDictionary")
+                && !RemovesHeader(assignment.Value))
                 state.AddHeader(ContentTypeOptions);
         }
+
+        // StringValues.Empty, default(StringValues), null and "" remove the header. IHeaderDictionary's indexer setter
+        // deletes the entry when the value is empty, so those writes must not be credited.
+        private static bool RemovesHeader(IOperation value)
+        {
+            if (value == null)
+                return false;
+
+            while (value is IConversionOperation conversion)
+                value = conversion.Operand;
+
+            if (value is IDefaultValueOperation)
+                return true;
+
+            if (value.ConstantValue.HasValue)
+            {
+                var constant = value.ConstantValue.Value;
+                if (constant == null || (constant is string text && text.Length == 0))
+                    return true;
+            }
+
+            if (value is IObjectCreationOperation creation
+                && creation.Arguments.Length == 0
+                && creation.Initializer == null
+                && IsStringValues(creation.Type))
+                return true;
+
+            ITypeSymbol type = null;
+            var memberName = "";
+            switch (value)
+            {
+                case IFieldReferenceOperation field:
+                    type = field.Field.ContainingType;
+                    memberName = field.Field.Name;
+                    break;
+                case IPropertyReferenceOperation propertyReference:
+                    type = propertyReference.Property.ContainingType;
+                    memberName = propertyReference.Property.Name;
+                    break;
+            }
+
+            return memberName == "Empty" && IsStringValues(type);
+        }
+
+        private static bool IsStringValues(ITypeSymbol type) =>
+            AG0062HostingSymbols.IsFrameworkType(type as INamedTypeSymbol, "Microsoft.Extensions.Primitives", "StringValues");
 
         // Headers.Add("name", v), Headers.Append("name", v), Headers.TryAdd("name", v) and the extension methods on IHeaderDictionary.
         // The receiver and the header name are found by the parameter each argument is bound to, not by its position,

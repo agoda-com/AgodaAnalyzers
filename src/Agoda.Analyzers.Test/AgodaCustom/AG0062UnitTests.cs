@@ -253,6 +253,38 @@ public class FilesController
     }
 
     [Test]
+    public async Task AG0062_EmptyHeaderAssignment_DoesNotCount()
+    {
+        var pipeline = @"
+app.Use(async (context, next) =>
+{
+    context.Response.Headers[""Referrer-Policy""] = Microsoft.Extensions.Primitives.StringValues.Empty;
+    context.Response.Headers[""Permissions-Policy""] = """";
+    context.Response.Headers[""X-Content-Type-Options""] = default;
+    await next();
+});";
+        var diagnostic = (await Analyze(Program("builder.Services.AddRazorPages();", pipeline))).ShouldHaveSingleItem();
+        diagnostic.GetMessage().ShouldContain("Referrer-Policy, Permissions-Policy, X-Content-Type-Options");
+    }
+
+    [Test]
+    public async Task AG0062_EmptyAssignmentClearsOnlyThatHeader()
+    {
+        var pipeline = @"
+app.Use(async (context, next) =>
+{
+    context.Response.Headers[""Referrer-Policy""] = ""no-referrer"";
+    context.Response.Headers[""Permissions-Policy""] = Microsoft.Extensions.Primitives.StringValues.Empty;
+    context.Response.Headers[""X-Content-Type-Options""] = ""nosniff"";
+    await next();
+});";
+        var diagnostic = (await Analyze(Program("builder.Services.AddRazorPages();", pipeline))).ShouldHaveSingleItem();
+        diagnostic.GetMessage().ShouldContain("Permissions-Policy");
+        diagnostic.GetMessage().ShouldNotContain("Referrer-Policy");
+        diagnostic.GetMessage().ShouldNotContain("X-Content-Type-Options");
+    }
+
+    [Test]
     public async Task AG0062_NotAHeaderWrite_StillFlagged()
     {
         var types = @"
