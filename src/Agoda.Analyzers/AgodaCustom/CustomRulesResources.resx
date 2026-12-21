@@ -428,4 +428,13 @@ One exception is logging, where it can be useful to see the exact DC / cluster /
   <data name="AG0065Description" xml:space="preserve">
     <value>X-Forwarded-For, X-Forwarded-Host, X-Real-IP, the Host header, User-Agent and the Sec-CH-* client hints are controlled by the caller. Reading them inside an authorization filter or an Is*Internal*/Is*Trusted* check lets a caller impersonate an internal user. Use the connection's remote address, resolved by the forwarded-headers middleware with known proxies, or a trusted proxy helper listed in ag0065.trusted_proxy_helpers.</value>
   </data>
+  <data name="AG0066Title" xml:space="preserve">
+    <value>Compare secrets and MACs in constant time</value>
+  </data>
+  <data name="AG0066MessageFormat" xml:space="preserve">
+    <value>'{0}' looks like a secret, signature or hash but is compared with an ordinary equality check, which stops at the first different character. How long the check takes tells an attacker how much of a guess was right, so they can work out the value one character at a time. Use CryptographicOperations.FixedTimeEquals instead. For more information, see https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0066.md</value>
+  </data>
+  <data name="AG0066Description" xml:space="preserve">
+    <value>==, !=, string.Equals, string.Compare and SequenceEqual stop at the first difference, so how long they take tells an attacker how many leading characters of a guessed token, signature or MAC were correct. Compare the bytes with CryptographicOperations.FixedTimeEquals.</value>
+  </data>
 </root>

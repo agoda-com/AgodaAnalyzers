@@ -976,5 +976,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0065Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Compare secrets and MACs in constant time.
+        /// </summary>
+        public static string AG0066Title {
+            get {
+                return ResourceManager.GetString("AG0066Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' looks like a secret, signature or hash but is compared with an ordinary equality check, which stops at the first different character.
+        /// </summary>
+        public static string AG0066MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0066MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to ==, !=, string.Equals, string.Compare and SequenceEqual stop at the first difference.
+        /// </summary>
+        public static string AG0066Description {
+            get {
+                return ResourceManager.GetString("AG0066Description", resourceCulture);
+            }
+        }
     }
 }
