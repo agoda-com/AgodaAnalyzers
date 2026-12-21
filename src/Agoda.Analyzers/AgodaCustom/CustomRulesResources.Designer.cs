@@ -762,6 +762,33 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Do not log secrets or whole request data.
+        /// </summary>
+        public static string AG0057Title {
+            get {
+                return ResourceManager.GetString("AG0057Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This call passes {0} to {1}, which can write a secret or whole request data to logs and telemetry.
+        /// </summary>
+        public static string AG0057MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0057MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Arguments of logger calls, trace tags and telemetry property dictionaries are stored in plain text.
+        /// </summary>
+        public static string AG0057Description {
+            get {
+                return ResourceManager.GetString("AG0057Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Serve Swagger UI and OpenAPI only behind an environment check
         /// </summary>
         public static string AG0059Title {

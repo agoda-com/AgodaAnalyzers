@@ -35,6 +35,7 @@ AG0051 | Agoda.CSharp.CustomQualityRules | Warning | AG0051DetectHardcodedDateLi
 AG0052 | Agoda.CSharp.CustomQualityRules | Warning | AG0052PreventHardcodedTaskDelayInTests, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0052.md)
 AG0054 | Agoda.CSharp.CustomQualityRules | Warning | AG0054DetectSplitBindingStepDefinitions, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0054.md)
 AG0056 | Agoda.CSharp.SecurityRules | Warning | AG0056AnonymousEndpointsMustBeAllowListed, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0056.md)
+AG0057 | Agoda.CSharp.SecurityRules | Warning | AG0057DoNotLogSecretsOrWholeRequestData, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0057.md)
 AG0059 | Agoda.CSharp.SecurityRules | Warning | AG0059SwaggerAndOpenApiOnlyBehindEnvironmentCheck, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0059.md)
 AG0060 | Agoda.CSharp.SecurityRules | Warning | AG0060SwaggerGenShouldDeclareSecurityDefinitionWhenBearerAuthIsUsed, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0060.md)
 AG0061 | Agoda.CSharp.SecurityRules | Warning | AG0061UseRateLimiterAfterUseRouting, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0061.md)
