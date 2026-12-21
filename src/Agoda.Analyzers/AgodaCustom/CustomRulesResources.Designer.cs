@@ -787,5 +787,32 @@ namespace Agoda.Analyzers.AgodaCustom {
                 return ResourceManager.GetString("AG0059Description", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AddSwaggerGen should declare a security definition when bearer authentication is used.
+        /// </summary>
+        public static string AG0060Title {
+            get {
+                return ResourceManager.GetString("AG0060Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AddSwaggerGen declares no security definition, but JWT bearer authentication is registered.
+        /// </summary>
+        public static string AG0060MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0060MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to When an application registers JWT bearer authentication, the options passed to AddSwaggerGen should call AddSecurityDefinition. Without a security definition the generated OpenAPI document does not describe how the API is authenticated, so Swagger UI cannot send the token and generated clients cannot discover the scheme.
+        /// </summary>
+        public static string AG0060Description {
+            get {
+                return ResourceManager.GetString("AG0060Description", resourceCulture);
+            }
+        }
     }
 }

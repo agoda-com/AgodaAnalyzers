@@ -36,6 +36,7 @@ AG0052 | Agoda.CSharp.CustomQualityRules | Warning | AG0052PreventHardcodedTaskD
 AG0054 | Agoda.CSharp.CustomQualityRules | Warning | AG0054DetectSplitBindingStepDefinitions, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0054.md)
 AG0056 | Agoda.CSharp.SecurityRules | Warning | AG0056AnonymousEndpointsMustBeAllowListed, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0056.md)
 AG0059 | Agoda.CSharp.SecurityRules | Warning | AG0059SwaggerAndOpenApiOnlyBehindEnvironmentCheck, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0059.md)
+AG0060 | Agoda.CSharp.SecurityRules | Warning | AG0060SwaggerGenShouldDeclareSecurityDefinitionWhenBearerAuthIsUsed, [Documentation](https://github.com/agoda-com/AgodaAnalyzers/blob/master/doc/AG0060.md)
 SA1106 | StyleCop.CSharp.ReadabilityRules | Warning | SA1106CodeMustNotContainEmptyStatements
 SA1107 | StyleCop.CSharp.ReadabilityRules | Warning | SA1107CodeMustNotContainMultipleStatementsOnOneLine
 SA1123 | StyleCop.CSharp.ReadabilityRules | Warning | SA1123DoNotPlaceRegionsWithinElements
