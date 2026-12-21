@@ -719,6 +719,18 @@ namespace Agoda.Analyzers.Test.AgodaCustom
         }
 
         [Test]
+        public async Task AG0066_StaticReadonlyArrayFilledLater_NotFixedData_Flagged()
+        {
+            await VerifyFlagged(
+                """
+                static readonly byte[] ExpectedMac = { 0x01, 0x02 };
+                public void Load(byte secretByte) => ExpectedMac[0] = secretByte;
+                public bool A(byte[] presentedMac) => [|ExpectedMac.SequenceEqual(presentedMac)|];
+                """,
+                "ExpectedMac");
+        }
+
+        [Test]
         public async Task AG0066_ComparisonWithComputedBytes_Flagged()
         {
             await VerifyFlagged(

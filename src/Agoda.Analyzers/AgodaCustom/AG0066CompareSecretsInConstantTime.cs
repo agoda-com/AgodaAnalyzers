@@ -198,7 +198,8 @@ namespace Agoda.Analyzers.AgodaCustom
                 return;
 
             // The same for a literal or constant byte sequence (new byte[] { 0x89, 0x50 }, a static readonly array of
-            // constants, "PNG"u8): comparing with fixed data is a format check, not a comparison of two secrets.
+            // constants whose elements are never written, "PNG"u8): comparing with fixed data is a format check, not a
+            // comparison of two secrets.
             if (IsConstantData(operands[0], 0) || IsConstantData(operands[1], 0))
                 return;
 
@@ -613,7 +614,8 @@ namespace Agoda.Analyzers.AgodaCustom
         /// <summary>
         /// True when the operand is fixed data written in the source: an array or collection of constants, a static
         /// readonly field initialised with one, an element of one, a UTF-8 literal, a collection expression of constants,
-        /// or the element a lambda or foreach takes from one. A local counts when it holds such a value where it is read.
+        /// or the element a lambda or foreach takes from one. A static readonly array counts only while nothing writes
+        /// its elements: the field is readonly, the array is not. A local counts when it holds such a value where it is read.
         /// </summary>
         private static bool IsConstantData(IOperation operation, int depth)
         {
@@ -629,6 +631,7 @@ namespace Agoda.Analyzers.AgodaCustom
                 case IFieldReferenceOperation field:
                     return field.Field.IsStatic
                            && field.Field.IsReadOnly
+                           && !(field.Field.Type is IArrayTypeSymbol && IsFieldContentsWritten(field.Field, operation.SemanticModel))
                            && IsConstantData(GetFieldInitializer(field.Field, operation.SemanticModel), depth + 1);
 
                 case IArrayCreationOperation array:
@@ -697,7 +700,40 @@ namespace Agoda.Analyzers.AgodaCustom
             return false;
         }
 
-        private static bool IsPlainArrayRead(ILocalReferenceOperation use)
+        /// <summary>
+        /// True when any use of the static readonly array writes an element or hands out a writable view.
+        /// The field initializer assigns the array; it is not a write of an element. Only the file that holds the
+        /// comparison is searched, which is the file the field has to be declared in.
+        /// </summary>
+        private static bool IsFieldContentsWritten(IFieldSymbol field, SemanticModel model)
+        {
+            if (model == null)
+                return false;
+
+            var root = model.SyntaxTree.GetRoot();
+            foreach (var declaration in root.DescendantNodesAndSelf())
+            {
+                if (!(declaration is BaseMethodDeclarationSyntax
+                      || declaration is AccessorDeclarationSyntax
+                      || declaration is AnonymousFunctionExpressionSyntax
+                      || declaration is LocalFunctionStatementSyntax))
+                    continue;
+
+                var operation = model.GetOperation(declaration);
+                if (operation == null)
+                    continue;
+
+                foreach (var reference in operation.DescendantsAndSelf().OfType<IFieldReferenceOperation>())
+                {
+                    if (SymbolEqualityComparer.Default.Equals(reference.Field, field) && !IsPlainArrayRead(reference))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsPlainArrayRead(IOperation use)
         {
             IOperation current = use;
             var parent = current.Parent;
