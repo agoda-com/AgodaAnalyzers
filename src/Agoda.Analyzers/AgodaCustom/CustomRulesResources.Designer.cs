@@ -735,6 +735,33 @@ namespace Agoda.Analyzers.AgodaCustom {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Anonymous endpoints must be explicitly allow-listed.
+        /// </summary>
+        public static string AG0056Title {
+            get {
+                return ResourceManager.GetString("AG0056Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' can be called without signing in, but it is not an allow-listed anonymous endpoint: {1}.
+        /// </summary>
+        public static string AG0056MessageFormat {
+            get {
+                return ResourceManager.GetString("AG0056MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to [AllowAnonymous] on an action, a controller or a base controller skips the authorization requirements of the endpoint. Only read-only endpoints whose route has a segment in the allow-list (option ag0056.anonymous_route_allow_list) should be anonymous..
+        /// </summary>
+        public static string AG0056Description {
+            get {
+                return ResourceManager.GetString("AG0056Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Serve Swagger UI and OpenAPI only behind an environment check
         /// </summary>
         public static string AG0059Title {
