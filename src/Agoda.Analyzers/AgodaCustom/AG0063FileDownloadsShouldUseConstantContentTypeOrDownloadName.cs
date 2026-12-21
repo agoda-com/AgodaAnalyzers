@@ -158,7 +158,7 @@ namespace Agoda.Analyzers.AgodaCustom
 
         /// <summary>
         /// A download name is anything except a null, empty or <c>string.Empty</c> value. A conditional is a name only when
-        /// both branches are, and <c>a ?? b</c> only when <c>b</c> is.
+        /// both branches are, a <c>switch</c> expression only when every arm is, and <c>a ?? b</c> only when <c>b</c> is.
         /// </summary>
         private static bool IsDownloadName(IOperation value)
         {
@@ -172,6 +172,8 @@ namespace Agoda.Analyzers.AgodaCustom
             {
                 case IConditionalOperation conditional:
                     return conditional.WhenFalse != null && IsDownloadName(conditional.WhenTrue) && IsDownloadName(conditional.WhenFalse);
+                case ISwitchExpressionOperation switchExpression:
+                    return switchExpression.Arms.All(arm => IsDownloadName(arm.Value));
                 case ICoalesceOperation coalesce:
                     return IsDownloadName(coalesce.WhenNull) && !CanYieldEmptyOrBlank(coalesce.Value);
                 case IFieldReferenceOperation field:

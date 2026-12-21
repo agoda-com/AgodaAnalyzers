@@ -572,6 +572,33 @@ namespace Agoda.Analyzers.Test.AgodaCustom
         }
 
         [Test]
+        public async Task AG0063_SwitchExpressionWithNullArm_Flagged()
+        {
+            await AssertReportedAsMarked(Controller("""
+                public IActionResult Report(byte[] data, string contentType, int kind) =>
+                    File(data, contentType, kind switch { 0 => "report.csv", _ => null }); // flagged
+                """));
+        }
+
+        [Test]
+        public async Task AG0063_SwitchExpressionWithEmptyArm_Flagged()
+        {
+            await AssertReportedAsMarked(Controller("""
+                public IActionResult Report(byte[] data, string contentType, int kind, string name) =>
+                    File(data, contentType, kind switch { 0 => "", _ => name }); // flagged
+                """));
+        }
+
+        [Test]
+        public async Task AG0063_SwitchExpressionWhoseArmsAreNames_NotFlagged()
+        {
+            await AssertNothingReported(Controller("""
+                public IActionResult Report(byte[] data, string contentType, int kind, string name) =>
+                    File(data, contentType, kind switch { 0 => "report.csv", _ => name });
+                """));
+        }
+
+        [Test]
         public async Task AG0063_CoalesceOverSwitchArmThatIsEmpty_Flagged()
         {
             await AssertReportedAsMarked(Controller("""
