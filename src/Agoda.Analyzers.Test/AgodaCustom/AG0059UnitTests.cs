@@ -667,6 +667,19 @@ if (devApp.Environment.IsDevelopment())
         }
 
         [Test]
+        public async Task AG0059_GuardOnAnotherApplicationTypedAsIApplicationBuilder_Flagged()
+        {
+            await AssertFlaggedMarkersAsync(Program(@"
+var builder = WebApplication.CreateBuilder(args);
+var devApp = builder.Build();
+IApplicationBuilder prodApp = builder.Build();
+if (devApp.Environment.IsDevelopment())
+    prodApp.UseSwagger(); // flagged
+if (devApp.Environment.IsDevelopment())
+    devApp.UseSwagger();"));
+        }
+
+        [Test]
         public async Task AG0059_GuardOnTheBuilderEnvironment_AcceptedForTheApplication()
         {
             await AssertFlaggedMarkersAsync(Program(@"

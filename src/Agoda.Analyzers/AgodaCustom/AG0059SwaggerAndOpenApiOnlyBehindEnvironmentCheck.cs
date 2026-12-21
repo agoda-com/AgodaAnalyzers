@@ -336,10 +336,11 @@ namespace Agoda.Analyzers.AgodaCustom
 
         /// <summary>
         /// When the environment is read from an application or builder (<c>x.Environment.IsDevelopment()</c>), the guard
-        /// says something about <c>x</c> only. If the registration call is on another variable of the same type
-        /// (<c>if (devApp.Environment.IsDevelopment()) prodApp.UseSwagger();</c>) it does not guard the call. A guard on an
-        /// <c>IHostEnvironment</c> variable or parameter, a receiver of a different type (a builder guarding an application),
-        /// a receiver that is a lambda parameter, or one that cannot be resolved is accepted.
+        /// says something about <c>x</c> only. If the registration call is on another variable
+        /// (<c>if (devApp.Environment.IsDevelopment()) prodApp.UseSwagger();</c>) it does not guard the call, even when the
+        /// other variable is typed as <c>IApplicationBuilder</c>. A guard on an <c>IHostEnvironment</c> variable or parameter,
+        /// on the builder whose <c>Build()</c> created that app, on a proven alias of that app, a receiver that is a lambda
+        /// parameter, or one that cannot be resolved is accepted.
         /// </summary>
         private static bool EnvironmentBelongsToTheCall(InvocationExpressionSyntax check, IMethodSymbol method, SyntaxNode call, SemanticModel model, System.Threading.CancellationToken token)
         {
@@ -353,8 +354,8 @@ namespace Agoda.Analyzers.AgodaCustom
             if (callReceiver == null)
                 return true;
 
-            var owner = RootChain(access.Expression, model, token, true, out var ownerType);
-            var target = RootChain(callReceiver, model, token, true, out var targetType);
+            var owner = RootChain(access.Expression, model, token, true, out _);
+            var target = RootChain(callReceiver, model, token, true, out _);
             if (owner == null || target == null || owner.Count == 0 || target.Count == 0 || ChainsEqual(owner, target))
                 return true;
             if (target[0] is IParameterSymbol parameter && parameter.ContainingSymbol is IMethodSymbol container
@@ -363,7 +364,35 @@ namespace Agoda.Analyzers.AgodaCustom
                 return true;
             }
 
-            return !SymbolEqualityComparer.Default.Equals(ownerType, targetType);
+            return CreatedBy(owner, target, model, token);
+        }
+
+        /// <summary>
+        /// True when the call's app is <c>builder.Build()</c> and the guard is on that builder
+        /// (<c>var app = builder.Build(); if (builder.Environment.IsDevelopment()) app.UseSwagger();</c>).
+        /// A different type, such as <c>IApplicationBuilder</c>, is not enough on its own.
+        /// </summary>
+        private static bool CreatedBy(System.Collections.Generic.List<ISymbol> owner, System.Collections.Generic.List<ISymbol> target, SemanticModel model, System.Threading.CancellationToken token)
+        {
+            if (owner == null || target == null || target.Count != 1 || !(target[0] is ILocalSymbol local))
+                return false;
+            if (local.DeclaringSyntaxReferences.Length != 1
+                || !(local.DeclaringSyntaxReferences[0].GetSyntax(token) is VariableDeclaratorSyntax declarator)
+                || declarator.Initializer == null)
+            {
+                return false;
+            }
+
+            var value = declarator.Initializer.Value;
+            while (value is ParenthesizedExpressionSyntax parenthesized)
+                value = parenthesized.Expression;
+            if (!(value is InvocationExpressionSyntax invocation) || !(invocation.Expression is MemberAccessExpressionSyntax access))
+                return false;
+            if (access.Name.Identifier.ValueText != "Build")
+                return false;
+
+            var builtFrom = RootChain(access.Expression, model, token, false, out _);
+            return builtFrom != null && ChainsEqual(owner, builtFrom);
         }
 
         private static bool ChainsEqual(System.Collections.Generic.List<ISymbol> left, System.Collections.Generic.List<ISymbol> right)
