@@ -179,8 +179,9 @@ namespace Agoda.Analyzers.AgodaCustom
 
         /// <summary>
         /// Follows a local variable through the method that declares it. Only statements that come before the writer is
-        /// constructed count. A statement counts only when it sits in the block that contains the construction, or in a
-        /// block that encloses it; a conditional or looping statement does not. There is no data flow beyond that.
+        /// constructed count. A statement turns protection on only when it sits in the block that contains the construction,
+        /// or in a block that encloses it. A conditional or looping assignment of <c>None</c> still turns protection off,
+        /// because that path can run before the writer is built. There is no data flow beyond that.
         /// </summary>
         private sealed class LocalTracker
         {
@@ -306,8 +307,17 @@ namespace Agoda.Analyzers.AgodaCustom
                                 return state;
                             }
 
-                            // A conditional assignment is ignored: it does not protect, and it does not unprotect.
-                            if (!Dominates(propertyStatement, construction) || state == ConfigurationState.Unknown)
+                            // A conditional or looping assignment cannot be relied on to turn protection on. One that sets
+                            // None can run before the writer is built, so that path leaves the writer unprotected.
+                            if (!Dominates(propertyStatement, construction))
+                            {
+                                var onBranch = symbols.Classify(semanticModel.GetConstantValue(propertyAssignment.Right, cancellationToken));
+                                if (onBranch == ConfigurationState.Unprotected && state == ConfigurationState.Protected)
+                                    return ConfigurationState.Unprotected;
+                                return state;
+                            }
+
+                            if (state == ConfigurationState.Unknown)
                                 return state;
 
                             return symbols.Classify(semanticModel.GetConstantValue(propertyAssignment.Right, cancellationToken));

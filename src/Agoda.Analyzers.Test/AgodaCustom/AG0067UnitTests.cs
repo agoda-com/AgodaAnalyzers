@@ -284,13 +284,13 @@ namespace Agoda.Analyzers.Test.AgodaCustom
             var csv = [|new CsvWriter(writer, configuration)|];"));
 
         [Test]
-        public Task AG0067_LocalConditionalResetToNone_NotChangingProtectedValue_NotFlagged() => NotFlagged(Method(@"
+        public Task AG0067_LocalConditionalResetToNone_Flagged() => Flagged(Method(@"
             var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) { InjectionOptions = InjectionOptions.Escape };
             if (flag)
             {
                 configuration.InjectionOptions = InjectionOptions.None;
             }
-            var csv = new CsvWriter(writer, configuration);"));
+            var csv = [|new CsvWriter(writer, configuration)|];"));
 
         [Test]
         public Task AG0067_LocalPropertyAssignedInEnclosingBlock_NotFlagged() => NotFlagged(Method(@"
