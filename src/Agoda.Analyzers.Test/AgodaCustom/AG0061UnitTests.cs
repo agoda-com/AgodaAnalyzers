@@ -682,6 +682,44 @@ public class Startup
         }
 
         [Test]
+        public async Task AG0061_EarlierRoutingOnAReassignedLocal_DoesNotSuppress_Flagged()
+        {
+            var code = Usings + @"
+public class Startup
+{
+    public void Configure(IApplicationBuilder app, IApplicationBuilder fresh)
+    {
+        app.UseRouting();
+        app = fresh;
+        app.UseRateLimiter();
+        app.UseRouting();
+        app.MapControllers().RequireRateLimiting(""fixed"");
+    }
+}";
+
+            await VerifyDiagnosticsAsync(code, At(code, "UseRateLimiter()"));
+        }
+
+        [Test]
+        public async Task AG0061_RoutingAfterReassignmentBeforeRateLimiter_NotFlagged()
+        {
+            var code = Usings + @"
+public class Startup
+{
+    public void Configure(IApplicationBuilder app, IApplicationBuilder fresh)
+    {
+        app.UseRouting();
+        app = fresh;
+        app.UseRouting();
+        app.UseRateLimiter();
+        app.MapControllers().RequireRateLimiting(""fixed"");
+    }
+}";
+
+            await VerifyDiagnosticsAsync(code, EmptyDiagnosticResults);
+        }
+
+        [Test]
         public async Task AG0061_RoutingBeforeAndAfterRateLimiter_NotFlagged()
         {
             var code = Usings + @"

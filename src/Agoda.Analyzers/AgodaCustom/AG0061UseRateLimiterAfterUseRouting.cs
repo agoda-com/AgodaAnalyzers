@@ -107,6 +107,11 @@ namespace Agoda.Analyzers.AgodaCustom
                 if (limiterBuilder != null && routingBuilder != null && !AreSameBuilder(limiterBuilder, routingBuilder))
                     continue;
 
+                // app.UseRouting(); app = fresh; app.UseRateLimiter() is a new pipeline. The symbol is the same local,
+                // but the value that reaches the later call is not the builder the earlier call used.
+                if (ReassignedBetween(context.SemanticModel, body, candidate, invocation, limiterBuilder))
+                    continue;
+
                 // Order is the order in which the calls finish evaluating: a receiver or an argument finishes before the
                 // call that contains it, so a fluent chain and a nested static call both come out right.
                 if (candidate.Span.End > invocation.Span.End)
@@ -357,6 +362,36 @@ namespace Agoda.Analyzers.AgodaCustom
                     if (implementation != null && SymbolEqualityComparer.Default.Equals(implementation.OriginalDefinition, method.OriginalDefinition))
                         return true;
                 }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// True when <paramref name="key"/> is one local or parameter and it is assigned between the two calls.
+        /// The assignment replaces the builder, so the calls are not on one pipeline.
+        /// </summary>
+        private static bool ReassignedBetween(SemanticModel model, SyntaxNode body, InvocationExpressionSyntax left, InvocationExpressionSyntax right, object[] key)
+        {
+            if (key == null || key.Length != 1 || !(key[0] is ILocalSymbol || key[0] is IParameterSymbol))
+                return false;
+
+            var symbol = (ISymbol)key[0];
+
+            var start = Math.Min(left.Span.End, right.Span.End);
+            var end = Math.Max(left.SpanStart, right.SpanStart);
+            foreach (var assignment in body.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+            {
+                if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression))
+                    continue;
+                if (assignment.SpanStart <= start || assignment.SpanStart >= end)
+                    continue;
+                if (left.Span.Contains(assignment.Span) || right.Span.Contains(assignment.Span))
+                    continue;
+
+                var target = model.GetSymbolInfo(assignment.Left).Symbol;
+                if (SymbolEqualityComparer.Default.Equals(target, symbol))
+                    return true;
             }
 
             return false;
